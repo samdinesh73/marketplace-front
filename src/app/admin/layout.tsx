@@ -17,6 +17,7 @@ import {
   Store,
   Tag,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
@@ -28,6 +29,7 @@ const navItems = [
   { href: '/admin/variations', label: 'Variations', icon: Layers },
   { href: '/admin/categories', label: 'Categories', icon: FolderTree },
   { href: '/admin/orders', label: 'Orders', icon: ShoppingCart },
+  { href: '/admin/settlements', label: 'Settlements', icon: Wallet },
   { href: '/admin/coupons', label: 'Coupons', icon: Tag },
   { href: '/admin/customers', label: 'Customers', icon: Users },
   { href: '/admin/settings', label: 'Store Settings', icon: Settings },
@@ -77,7 +79,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   return (
-    <div className="min-h-screen flex bg-[#f6f6f2]">
+    <div className="fixed inset-0 flex overflow-hidden bg-[#f6f6f2]">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
@@ -86,9 +88,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         />
       )}
 
-      {/* Sidebar */}
+      {/* Sidebar (pinned full-height on desktop) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-ink-900 text-white flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 h-full w-64 shrink-0 bg-ink-900 text-white flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -157,9 +159,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </aside>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 border-b border-ink-100 bg-white px-4 sm:px-8 flex items-center justify-between lg:hidden">
+      {/* Main Content (independently scrollable) */}
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-y-auto">
+        <header className="sticky top-0 z-30 h-16 shrink-0 border-b border-ink-100 bg-white px-4 sm:px-8 flex items-center justify-between lg:hidden">
           <button
             onClick={() => setSidebarOpen(true)}
             className="inline-flex items-center gap-2 text-sm font-medium text-ink-900"

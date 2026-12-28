@@ -82,7 +82,7 @@ export function ProductCard({ product }: { product: Product }) {
         </Link>
 
         {/* Top Badges */}
-        <div className="absolute left-0 top-3 flex flex-col gap-1 pointer-events-none">
+        <div className="absolute left-0 top-0 flex flex-col gap-1 pointer-events-none">
           {product.stock === 0 ? (
             <span className="bg-ink-900 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-white">
               Sold Out
@@ -101,9 +101,9 @@ export function ProductCard({ product }: { product: Product }) {
             e.preventDefault();
             toggleWishlist(product.id);
           }}
-          className={`absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center border bg-white/90 backdrop-blur-sm transition-all duration-200 ${isSaved
-              ? 'border-brand-600 text-brand-600 opacity-100'
-              : 'border-ink-100 text-ink-500 opacity-85 group-hover:opacity-100 hover:border-brand-600 hover:text-brand-600'
+          className={`absolute right-0 top-0 z-10 flex h-8 w-8 items-center justify-center border bg-white/90 backdrop-blur-sm transition-all duration-200 ${isSaved
+            ? 'border-brand-600 text-brand-600 opacity-100'
+            : 'border-ink-100 text-ink-500 opacity-85 group-hover:opacity-100 hover:border-brand-600 hover:text-brand-600'
             }`}
           aria-label="Toggle wishlist"
         >

@@ -11,11 +11,14 @@
   "dependencies": {
     "@better-auth/infra": "^0.4.36",
     "@fontsource/instrument-sans": "^5.3.1",
+    "clsx": "^2.1.1",
+    "framer-motion": "^15.0.3",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.487.0",
     "next": "^16.5.1",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",

@@ -101,6 +101,8 @@ export interface Product {
   variants?: ProductVariant[];
   avgRating?: number;
   reviewCount?: number;
+  unitsSold?: number;
+  discountPercent?: number;
   reviews?: Review[];
   createdAt?: string;
 }

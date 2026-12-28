@@ -77,13 +77,13 @@ export default function SellerStorefrontPage() {
         </div>
 
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-8">
-          <div className="flex flex-col sm:flex-row sm:items-end gap-5 -mt-12 relative z-10">
+          <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 relative z-10">
             <img
               src={resolveImageUrl(seller.logoUrl || '/images/products/headphones.svg')}
               alt={seller.storeName}
-              className="h-24 w-24 rounded-2xl object-cover bg-white border-4 border-white shadow-md shrink-0"
+              className="-mt-12 h-24 w-24 rounded-2xl object-cover bg-white border-4 border-white shadow-md shrink-0"
             />
-            <div className="flex-1 space-y-1.5 pt-2 sm:pt-0">
+            <div className="flex-1 space-y-1.5 pt-2 sm:pt-4">
               <h1 className="font-serif text-3xl sm:text-4xl text-ink-900 flex items-center gap-2">
                 {seller.storeName}
                 {seller.isVerified && (
@@ -113,7 +113,8 @@ export default function SellerStorefrontPage() {
                 {(seller.reviewCount ?? 0) > 0 && (
                   <span className="inline-flex items-center gap-1 font-semibold text-ink-900">
                     <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                    {seller.avgRating?.toFixed(1)} ({seller.reviewCount} reviews)
+                    {seller.avgRating?.toFixed(1)} ({seller.reviewCount}{' '}
+                    {seller.reviewCount === 1 ? 'review' : 'reviews'})
                   </span>
                 )}
               </div>

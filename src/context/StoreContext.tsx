@@ -41,6 +41,7 @@ interface StoreContextValue {
     storeName: string;
     description?: string;
     phone?: string;
+    address?: string;
     city?: string;
     state?: string;
     postalCode?: string;
@@ -231,6 +232,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     storeName: string;
     description?: string;
     phone?: string;
+    address?: string;
     city?: string;
     state?: string;
     postalCode?: string;
@@ -243,7 +245,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setStoredToken(data.token);
     setUser(data.user);
     await loadAuthenticatedState();
-    notify(`Seller store "${payload.storeName}" created!`);
+    notify('Application submitted! Our team will review your store soon.');
     return data.user;
   };
 

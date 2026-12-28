@@ -72,7 +72,7 @@ export default function CartPage() {
   return (
     <div className="bg-[#f7f8f9] min-h-screen pb-32 md:pb-16">
       {/* Top Bag Header */}
-      <div className="bg-white border-b border-ink-100">
+      {/* <div className="bg-white border-b border-ink-100">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link
@@ -98,7 +98,7 @@ export default function CartPage() {
             <span className="hidden sm:inline">Wishlist</span>
           </Link>
         </div>
-      </div>
+      </div> */}
 
       {/* Address Bar (Reference Screenshot) */}
       <div className="bg-white border-b border-ink-100">

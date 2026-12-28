@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   BadgeCheck,
+  Clock,
   ExternalLink,
   LayoutDashboard,
   LogOut,
@@ -15,6 +16,7 @@ import {
   ShoppingCart,
   Store,
   Tag,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
@@ -24,6 +26,7 @@ const navItems = [
   { href: '/seller', label: 'Overview', icon: LayoutDashboard },
   { href: '/seller/products', label: 'My Products', icon: Package },
   { href: '/seller/orders', label: 'My Orders', icon: ShoppingCart },
+  { href: '/seller/settlements', label: 'Settlements', icon: Wallet },
   { href: '/seller/coupons', label: 'Store Coupons', icon: Tag },
   { href: '/seller/settings', label: 'Store Profile', icon: Settings },
 ];
@@ -78,6 +81,41 @@ export default function SellerLayout({ children }: { children: React.ReactNode }
     );
   }
 
+  if (user.seller.status === 'PENDING') {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4 bg-[#f6f6f2]">
+        <div className="max-w-md w-full rounded-3xl border border-amber-200 bg-white p-8 text-center space-y-5 shadow-sm">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-600 ring-8 ring-amber-50/60">
+            <Clock className="h-7 w-7" />
+          </div>
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700">
+              Pending Approval
+            </span>
+            <h1 className="text-2xl font-bold text-ink-900 pt-1">
+              Application Under Review
+            </h1>
+            <p className="text-sm text-ink-600 leading-relaxed">
+              Your seller application for <strong>{user.seller.storeName}</strong> was submitted and
+              is awaiting approval from our marketplace admin team. We will update you soon.
+            </p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-3 pt-1">
+            <Link href="/" className="btn-secondary rounded-xl">
+              Back to Marketplace
+            </Link>
+            <button
+              onClick={() => logout().then(() => router.push('/'))}
+              className="btn-primary rounded-xl"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (user.seller.status === 'SUSPENDED') {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 bg-[#f6f6f2]">
@@ -107,7 +145,7 @@ export default function SellerLayout({ children }: { children: React.ReactNode }
   };
 
   return (
-    <div className="min-h-screen flex bg-[#f6f6f2]">
+    <div className="fixed inset-0 flex overflow-hidden bg-[#f6f6f2]">
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/40 lg:hidden"
@@ -116,7 +154,7 @@ export default function SellerLayout({ children }: { children: React.ReactNode }
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#1c2b36] text-white flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 h-full w-64 shrink-0 bg-[#1c2b36] text-white flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -205,14 +243,14 @@ export default function SellerLayout({ children }: { children: React.ReactNode }
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-y-auto">
         {seller.status === 'PENDING' && (
           <div className="bg-amber-50 border-b border-amber-200 px-6 py-2.5 text-xs text-amber-900">
             Your store is awaiting administrator approval. You can prepare products now, and they
             will go live publicly once approved.
           </div>
         )}
-        <header className="h-16 border-b border-ink-100 bg-white px-4 sm:px-8 flex items-center justify-between lg:hidden">
+        <header className="sticky top-0 z-30 h-16 shrink-0 border-b border-ink-100 bg-white px-4 sm:px-8 flex items-center justify-between lg:hidden">
           <button
             onClick={() => setSidebarOpen(true)}
             className="inline-flex items-center gap-2 text-sm font-medium text-ink-900"

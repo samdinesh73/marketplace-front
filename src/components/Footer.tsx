@@ -24,7 +24,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-brand-600 text-white mt-16">
+    <footer className={`bg-[#0f1c2e] text-white ${pathname === '/' ? 'mt-0' : 'mt-16'}`}>
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4 text-xs">
           <div className="space-y-3">

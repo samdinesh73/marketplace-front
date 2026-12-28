@@ -59,6 +59,20 @@ function ShopContent() {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileFiltersOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileFiltersOpen]);
+
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
@@ -448,37 +462,6 @@ function ShopContent() {
               </div>
             </div>
 
-            {/* Mobile Filter Drawer */}
-            {mobileFiltersOpen && (
-              <div className="lg:hidden border border-ink-100 bg-brand-50/40 p-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-ink-900">
-                    Refine Results
-                  </span>
-                  {hasActiveFilters && (
-                    <button
-                      type="button"
-                      onClick={clearFilters}
-                      className="text-xs font-semibold text-brand-600 underline"
-                    >
-                      Clear All
-                    </button>
-                  )}
-                </div>
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="Search keyword or SKU..."
-                  className="input-field py-2 text-xs"
-                />
-                {renderFilterSidebar()}
-              </div>
-            )}
-
             {/* Active Filter Chips */}
             {hasActiveFilters && (
               <div className="flex flex-wrap items-center gap-2">
@@ -615,6 +598,95 @@ function ShopContent() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Refine Filter Overlay Drawer — Bottom Sheet on Mobile, Left Drawer on Tablet/Desktop */}
+      <div
+        className={`lg:hidden fixed inset-0 z-[60] transition-[visibility] duration-300 ${
+          mobileFiltersOpen ? 'pointer-events-auto visible' : 'pointer-events-none invisible'
+        }`}
+        aria-hidden={!mobileFiltersOpen}
+      >
+        {/* Backdrop */}
+        <div
+          onClick={() => setMobileFiltersOpen(false)}
+          className={`absolute inset-0 bg-slate-900/45 backdrop-blur-[2px] transition-opacity duration-300 ease-out ${
+            mobileFiltersOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+
+        {/* Sliding Panel */}
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-label="Refine Results"
+          className={`absolute inset-x-0 bottom-0 sm:inset-y-0 sm:left-0 sm:right-auto flex max-h-[85vh] sm:max-h-none sm:h-full w-full sm:w-[340px] sm:max-w-[90vw] flex-col rounded-t-2xl sm:rounded-none bg-white shadow-2xl transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+            mobileFiltersOpen
+              ? 'translate-y-0 sm:translate-x-0'
+              : 'translate-y-full sm:translate-y-0 sm:-translate-x-full'
+          }`}
+        >
+          {/* Mobile grab handle */}
+          <div className="flex justify-center pt-2.5 sm:hidden">
+            <span className="h-1 w-10 rounded-full bg-slate-200" />
+          </div>
+
+          {/* Drawer Header */}
+          <div className="flex items-center justify-between border-b border-ink-100 px-5 py-3.5 shrink-0">
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4 text-ink-900" />
+              <span className="text-xs font-bold uppercase tracking-wider text-ink-900">
+                Refine Results
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              aria-label="Close Filters"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ink-100 text-ink-600 hover:bg-brand-50 hover:text-ink-900 transition"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Scrollable Filter Controls */}
+          <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ink-300" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search keyword or SKU..."
+                className="input-field pl-9 py-2 text-xs rounded-lg"
+              />
+            </div>
+            {renderFilterSidebar()}
+          </div>
+
+          {/* Pinned Footer Actions */}
+          <div className="flex items-center gap-2.5 border-t border-ink-100 px-5 py-3.5 bg-white shrink-0">
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="btn-secondary flex-1 rounded-lg py-2.5 text-[11px]"
+              >
+                Clear All
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="btn-primary flex-1 rounded-lg py-2.5 text-[11px]"
+            >
+              Show {total} {total === 1 ? 'Item' : 'Items'}
+            </button>
+          </div>
+        </aside>
       </div>
     </div>
   );

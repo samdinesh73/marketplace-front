@@ -22,3 +22,12 @@
 .btn-secondary {
   @apply inline-flex items-center justify-center gap-2 rounded-none border border-brand-600 bg-white px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-brand-600 hover:bg-brand-50 disabled:opacity-50 transition;
 }
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

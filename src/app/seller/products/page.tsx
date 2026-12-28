@@ -17,6 +17,7 @@ import { apiRequest, resolveImageUrl } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 import { Category, Product, VariationAttribute } from '@/types';
 import { useStore } from '@/context/StoreContext';
+import { PaginationBar } from '@/components/PaginationBar';
 
 interface VariantDraft {
   id?: number;
@@ -68,6 +69,10 @@ export default function SellerProductsPage() {
   const [attributes, setAttributes] = useState<VariationAttribute[]>([]);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -82,13 +87,20 @@ export default function SellerProductsPage() {
       const qs = new URLSearchParams();
       if (search.trim()) qs.set('search', search.trim());
       if (categoryFilter) qs.set('categoryId', categoryFilter);
+      qs.set('page', String(page));
+      qs.set('limit', String(limit));
 
       const [prodRes, catRes, attrRes] = await Promise.all([
-        apiRequest<{ products: Product[] }>(`/seller/products?${qs.toString()}`),
+        apiRequest<{
+          products: Product[];
+          pagination: { page: number; limit: number; total: number; totalPages: number };
+        }>(`/seller/products?${qs.toString()}`),
         apiRequest<{ categories: Category[] }>('/seller/categories'),
         apiRequest<{ attributes: VariationAttribute[] }>('/seller/variations/attributes'),
       ]);
       setProducts(prodRes.products);
+      setTotal(prodRes.pagination.total);
+      setTotalPages(prodRes.pagination.totalPages);
       setCategories(catRes.categories);
       setAttributes(attrRes.attributes);
     } catch (err) {
@@ -96,17 +108,34 @@ export default function SellerProductsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, categoryFilter, notify]);
+  }, [search, categoryFilter, page, limit, notify]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (!modalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setModalOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [modalOpen]);
+
+  const AUTO_CATEGORY_SLUGS = ['best-sellers', 'new-arrivals', 'todays-deals', 'clearance'];
+  const assignableCategories = categories.filter((c) => !AUTO_CATEGORY_SLUGS.includes(c.slug));
+
   const openNew = () => {
     setForm({
       ...emptyForm,
       brand: user?.seller?.storeName ?? '',
-      categoryId: categories[0] ? String(categories[0].id) : '',
+      categoryId: assignableCategories[0] ? String(assignableCategories[0].id) : '',
     });
     setModalOpen(true);
   };
@@ -289,14 +318,20 @@ export default function SellerProductsPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-300" />
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Search by name, SKU, brand..."
-            className="input-field pl-9"
+            className="input-field !pl-10"
           />
         </div>
         <select
           value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
+          onChange={(e) => {
+            setCategoryFilter(e.target.value);
+            setPage(1);
+          }}
           className="input-field w-full sm:w-52"
         >
           <option value="">All Categories</option>
@@ -407,27 +442,61 @@ export default function SellerProductsPage() {
             )}
           </tbody>
         </table>
+        <PaginationBar
+          page={page}
+          limit={limit}
+          total={total}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onLimitChange={(next) => {
+            setLimit(next);
+            setPage(1);
+          }}
+        />
       </div>
 
-      {/* Product Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 overflow-y-auto">
-          <form
-            onSubmit={handleSave}
-            className="w-full max-w-3xl rounded-3xl bg-white p-6 sm:p-8 shadow-xl space-y-5 my-8"
-          >
-            <div className="flex items-center justify-between border-b border-ink-100 pb-4">
-              <h2 className="font-serif text-2xl text-ink-900">
-                {form.id ? 'Edit Product' : 'Add New Product'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="text-ink-500 hover:text-ink-900"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      {/* Product Slide-Up Bottom Sheet (matches product table width) */}
+      <div
+        className={`fixed inset-y-0 right-0 left-0 lg:left-64 z-[60] flex items-end justify-center px-4 sm:px-8 transition-[visibility] duration-300 ${
+          modalOpen ? 'pointer-events-auto visible' : 'pointer-events-none invisible'
+        }`}
+        aria-hidden={!modalOpen}
+      >
+        <div
+          onClick={() => setModalOpen(false)}
+          className={`fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] transition-opacity duration-300 ${
+            modalOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+
+        <form
+          onSubmit={handleSave}
+          role="dialog"
+          aria-modal="true"
+          aria-label={form.id ? 'Edit Product' : 'Add New Product'}
+          className={`relative z-10 w-full max-w-7xl max-h-[92vh] flex flex-col rounded-t-2xl bg-white shadow-2xl transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+            modalOpen ? 'translate-y-0' : 'translate-y-full'
+          }`}
+        >
+          <div className="flex justify-center pt-2.5 pb-1 shrink-0">
+            <span className="h-1 w-12 rounded-full bg-slate-200" />
+          </div>
+
+          <div className="flex items-center justify-between border-b border-ink-100 px-6 py-4 shrink-0">
+            <h2 className="font-serif text-2xl text-ink-900">
+              {form.id ? 'Edit Product' : 'Add New Product'}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              aria-label="Close"
+              className="p-1.5 text-ink-500 hover:bg-brand-50 hover:text-ink-900 transition"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
@@ -460,12 +529,15 @@ export default function SellerProductsPage() {
                   onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
                   className="input-field"
                 >
-                  {categories.map((c) => (
+                  {assignableCategories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>
                   ))}
                 </select>
+                <p className="text-[11px] text-ink-500 mt-1">
+                  Best Sellers, New Arrivals, Today&apos;s Deals &amp; Clearance update automatically.
+                </p>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-ink-700 mb-1">Price *</label>
@@ -710,21 +782,22 @@ export default function SellerProductsPage() {
               Product is active & visible in marketplace
             </label>
 
-            <div className="flex justify-end gap-2 border-t border-ink-100 pt-4">
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="btn-secondary"
-              >
-                Cancel
-              </button>
-              <button type="submit" disabled={saving} className="btn-primary">
-                {saving ? 'Saving...' : form.id ? 'Save Changes' : 'Create Product'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          </div>
+
+          <div className="flex items-center justify-end gap-2 border-t border-ink-100 px-6 py-4 bg-white shrink-0">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="btn-secondary"
+            >
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className="btn-primary">
+              {saving ? 'Saving...' : form.id ? 'Save Changes' : 'Create Product'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }
