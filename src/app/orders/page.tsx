@@ -101,7 +101,7 @@ export default function OrdersPage() {
   return (
     <div className="bg-[#f7f8f9] min-h-screen pb-16">
       {/* Top Page Header Bar */}
-      <div className="bg-white border-b border-ink-100">
+      {/* <div className="bg-white border-b border-ink-100">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
@@ -132,7 +132,7 @@ export default function OrdersPage() {
             Continue Shopping
           </Link>
         </div>
-      </div>
+      </div> */}
 
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-5">
         {/* Status Filter Strip */}
@@ -151,8 +151,8 @@ export default function OrdersPage() {
                   type="button"
                   onClick={() => setStatusFilter(f.key)}
                   className={`border px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wider transition ${active
-                      ? 'border-brand-600 bg-brand-600 text-white'
-                      : 'border-ink-100 bg-white text-ink-700 hover:border-brand-600'
+                    ? 'border-brand-600 bg-brand-600 text-white'
+                    : 'border-ink-100 bg-white text-ink-700 hover:border-brand-600'
                     }`}
                 >
                   {f.label} ({count})

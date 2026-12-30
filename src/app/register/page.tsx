@@ -4,6 +4,7 @@ import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useStore } from '@/context/StoreContext';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 
 function RegisterForm() {
   const router = useRouter();
@@ -75,6 +76,25 @@ function RegisterForm() {
             {loading ? 'Creating account...' : 'Create Account'}
           </button>
         </form>
+
+        <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-ink-300">
+          <div className="h-px flex-1 bg-ink-100" />
+          <span>or</span>
+          <div className="h-px flex-1 bg-ink-100" />
+        </div>
+
+        <GoogleSignInButton
+          label="signup_with"
+          onSuccess={(user) => {
+            if (user.role === 'ADMIN' && redirectTo === '/') {
+              router.push('/admin');
+            } else if (user.role === 'SELLER' && redirectTo === '/') {
+              router.push('/seller');
+            } else {
+              router.push(redirectTo);
+            }
+          }}
+        />
 
         <p className="text-center text-sm text-ink-500">
           Already have an account?{' '}

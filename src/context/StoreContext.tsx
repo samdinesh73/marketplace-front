@@ -33,6 +33,7 @@ interface StoreContextValue {
   wishlistItems: Product[];
   settings: StoreSetting;
   login: (email: string, password: string) => Promise<User>;
+  loginWithGoogle: (credential: string) => Promise<User>;
   register: (name: string, email: string, password: string) => Promise<User>;
   registerSeller: (payload: {
     name: string;
@@ -210,6 +211,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setUser(data.user);
     await loadAuthenticatedState();
     notify(`Welcome back, ${data.user.name}`);
+    return data.user;
+  };
+
+  const loginWithGoogle = async (credential: string): Promise<User> => {
+    const data = await apiRequest<{ user: User; token: string }>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential }),
+    });
+    setStoredToken(data.token);
+    setUser(data.user);
+    await loadAuthenticatedState();
+    notify(`Welcome, ${data.user.name}`);
     return data.user;
   };
 
@@ -519,6 +532,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         wishlistItems,
         settings,
         login,
+        loginWithGoogle,
         register,
         registerSeller,
         logout,

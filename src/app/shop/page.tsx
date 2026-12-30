@@ -56,7 +56,7 @@ function ShopContent() {
   useEffect(() => {
     apiRequest<{ categories: Category[] }>('/categories')
       .then((res) => setCategories(res.categories))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -122,10 +122,10 @@ function ShopContent() {
   const pageTitle = activeCategoryObj
     ? activeCategoryObj.name
     : featured
-    ? 'Featured Edit'
-    : search
-    ? `Search: "${search}"`
-    : 'All Products';
+      ? 'Featured Edit'
+      : search
+        ? `Search: "${search}"`
+        : 'All Products';
 
   const hasActiveFilters = Boolean(
     search || category || featured || inStock || minPrice || maxPrice
@@ -152,9 +152,8 @@ function ShopContent() {
         >
           <span>Category</span>
           <ChevronDown
-            className={`h-4 w-4 text-ink-500 transition-transform ${
-              openGroups.category ? 'rotate-180' : ''
-            }`}
+            className={`h-4 w-4 text-ink-500 transition-transform ${openGroups.category ? 'rotate-180' : ''
+              }`}
           />
         </button>
         {openGroups.category && (
@@ -165,11 +164,10 @@ function ShopContent() {
                 setCategory('');
                 setPage(1);
               }}
-              className={`w-full flex items-center justify-between py-1 text-left transition ${
-                category === ''
+              className={`w-full flex items-center justify-between py-1 text-left transition ${category === ''
                   ? 'font-semibold text-brand-600'
                   : 'text-ink-500 hover:text-ink-900'
-              }`}
+                }`}
             >
               <span>All Products</span>
               {category === '' && <span className="h-1.5 w-1.5 bg-brand-600" />}
@@ -182,11 +180,10 @@ function ShopContent() {
                   setCategory(cat.slug);
                   setPage(1);
                 }}
-                className={`w-full flex items-center justify-between py-1 text-left transition ${
-                  category === cat.slug
+                className={`w-full flex items-center justify-between py-1 text-left transition ${category === cat.slug
                     ? 'font-semibold text-brand-600'
                     : 'text-ink-500 hover:text-ink-900'
-                }`}
+                  }`}
               >
                 <span>{cat.name}</span>
                 <span className="text-[11px] text-ink-300">
@@ -207,9 +204,8 @@ function ShopContent() {
         >
           <span>Price</span>
           <ChevronDown
-            className={`h-4 w-4 text-ink-500 transition-transform ${
-              openGroups.price ? 'rotate-180' : ''
-            }`}
+            className={`h-4 w-4 text-ink-500 transition-transform ${openGroups.price ? 'rotate-180' : ''
+              }`}
           />
         </button>
         {openGroups.price && (
@@ -234,11 +230,10 @@ function ShopContent() {
                         ? applyPricePreset('', '')
                         : applyPricePreset(preset.min, preset.max)
                     }
-                    className={`w-full flex items-center justify-between py-1 text-left transition ${
-                      active
+                    className={`w-full flex items-center justify-between py-1 text-left transition ${active
                         ? 'font-semibold text-brand-600'
                         : 'text-ink-500 hover:text-ink-900'
-                    }`}
+                      }`}
                   >
                     <span>{preset.label}</span>
                     {active && <span className="h-1.5 w-1.5 bg-brand-600" />}
@@ -285,9 +280,8 @@ function ShopContent() {
         >
           <span>Edit &amp; Stock</span>
           <ChevronDown
-            className={`h-4 w-4 text-ink-500 transition-transform ${
-              openGroups.availability ? 'rotate-180' : ''
-            }`}
+            className={`h-4 w-4 text-ink-500 transition-transform ${openGroups.availability ? 'rotate-180' : ''
+              }`}
           />
         </button>
         {openGroups.availability && (
@@ -418,11 +412,10 @@ function ShopContent() {
                   <button
                     type="button"
                     onClick={() => setGridCols(3)}
-                    className={`px-2.5 py-1 text-[11px] font-semibold uppercase ${
-                      gridCols === 3
+                    className={`px-2.5 py-1 text-[11px] font-semibold uppercase ${gridCols === 3
                         ? 'bg-brand-600 text-white'
                         : 'text-ink-500 hover:text-ink-900'
-                    }`}
+                      }`}
                     title="3 columns"
                   >
                     3 Col
@@ -430,11 +423,10 @@ function ShopContent() {
                   <button
                     type="button"
                     onClick={() => setGridCols(4)}
-                    className={`px-2.5 py-1 text-[11px] font-semibold uppercase ${
-                      gridCols === 4
+                    className={`px-2.5 py-1 text-[11px] font-semibold uppercase ${gridCols === 4
                         ? 'bg-brand-600 text-white'
                         : 'text-ink-500 hover:text-ink-900'
-                    }`}
+                      }`}
                     title="4 columns"
                   >
                     4 Col
@@ -528,9 +520,8 @@ function ShopContent() {
             {/* Product Grid */}
             {loading ? (
               <div
-                className={`grid grid-cols-2 gap-4 ${
-                  gridCols === 4 ? 'md:grid-cols-4' : 'md:grid-cols-3'
-                }`}
+                className={`grid grid-cols-2 gap-4 ${gridCols === 4 ? 'md:grid-cols-4' : 'md:grid-cols-3'
+                  }`}
               >
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div key={n} className="aspect-[4/5] bg-brand-50 animate-pulse" />
@@ -553,9 +544,8 @@ function ShopContent() {
               </div>
             ) : (
               <div
-                className={`grid grid-cols-2 gap-4 ${
-                  gridCols === 4 ? 'md:grid-cols-4' : 'md:grid-cols-3'
-                }`}
+                className={`grid grid-cols-2 gap-4 ${gridCols === 4 ? 'md:grid-cols-4' : 'md:grid-cols-3'
+                  }`}
               >
                 {products.map((product) => (
                   <ProductCard key={product.id} product={product} />
@@ -578,11 +568,10 @@ function ShopContent() {
                     key={pNum}
                     type="button"
                     onClick={() => setPage(pNum)}
-                    className={`h-9 w-9 border text-xs font-semibold transition ${
-                      pNum === page
+                    className={`h-9 w-9 border text-xs font-semibold transition ${pNum === page
                         ? 'border-brand-600 bg-brand-600 text-white'
                         : 'border-ink-100 bg-white text-ink-700 hover:border-brand-600'
-                    }`}
+                      }`}
                   >
                     {pNum}
                   </button>
@@ -602,17 +591,15 @@ function ShopContent() {
 
       {/* Refine Filter Overlay Drawer — Bottom Sheet on Mobile, Left Drawer on Tablet/Desktop */}
       <div
-        className={`lg:hidden fixed inset-0 z-[60] transition-[visibility] duration-300 ${
-          mobileFiltersOpen ? 'pointer-events-auto visible' : 'pointer-events-none invisible'
-        }`}
+        className={`lg:hidden fixed inset-0 z-[60] transition-[visibility] duration-300 ${mobileFiltersOpen ? 'pointer-events-auto visible' : 'pointer-events-none invisible'
+          }`}
         aria-hidden={!mobileFiltersOpen}
       >
         {/* Backdrop */}
         <div
           onClick={() => setMobileFiltersOpen(false)}
-          className={`absolute inset-0 bg-slate-900/45 backdrop-blur-[2px] transition-opacity duration-300 ease-out ${
-            mobileFiltersOpen ? 'opacity-100' : 'opacity-0'
-          }`}
+          className={`absolute inset-0 bg-slate-900/45 backdrop-blur-[2px] transition-opacity duration-300 ease-out ${mobileFiltersOpen ? 'opacity-100' : 'opacity-0'
+            }`}
         />
 
         {/* Sliding Panel */}
@@ -620,11 +607,10 @@ function ShopContent() {
           role="dialog"
           aria-modal="true"
           aria-label="Refine Results"
-          className={`absolute inset-x-0 bottom-0 sm:inset-y-0 sm:left-0 sm:right-auto flex max-h-[85vh] sm:max-h-none sm:h-full w-full sm:w-[340px] sm:max-w-[90vw] flex-col rounded-t-2xl sm:rounded-none bg-white shadow-2xl transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
-            mobileFiltersOpen
+          className={`absolute inset-x-0 bottom-0 sm:inset-y-0 sm:left-0 sm:right-auto flex max-h-[85vh] sm:max-h-none sm:h-full w-full sm:w-[340px] sm:max-w-[90vw] flex-col rounded-t-2xl sm:rounded-none bg-white shadow-2xl transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${mobileFiltersOpen
               ? 'translate-y-0 sm:translate-x-0'
               : 'translate-y-full sm:translate-y-0 sm:-translate-x-full'
-          }`}
+            }`}
         >
           {/* Mobile grab handle */}
           <div className="flex justify-center pt-2.5 sm:hidden">
@@ -652,7 +638,7 @@ function ShopContent() {
           {/* Scrollable Filter Controls */}
           <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ink-300" />
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ink-300" />
               <input
                 type="text"
                 value={search}

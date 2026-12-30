@@ -147,7 +147,7 @@ export default function OrderDetailPage() {
   return (
     <div className="bg-[#f7f8f9] min-h-screen pb-16">
       {/* Top Utility Navigation Bar */}
-      <div className="bg-white border-b border-ink-100">
+      {/* <div className="bg-white border-b border-ink-100">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
           <Link
             href="/orders"
@@ -165,7 +165,7 @@ export default function OrderDetailPage() {
             Continue Shopping
           </Link>
         </div>
-      </div>
+      </div> */}
 
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
         {/* Premium Confirmation Hero Card */}
