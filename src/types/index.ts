@@ -198,3 +198,20 @@ export interface StoreSetting {
   defaultCommissionPercent?: number;
   allowSellerRegistration?: boolean;
 }
+
+export interface Banner {
+  id: number;
+  title: string;
+  subtitle?: string | null;
+  badge?: string | null;
+  imageUrl: string;
+  mobileImageUrl?: string | null;
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+  secondaryCtaLabel?: string | null;
+  secondaryCtaHref?: string | null;
+  showTextOverlay: boolean;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt?: string;
+}

@@ -5,6 +5,8 @@ import Link from 'next/link';
 import {
   ArrowRight,
   BadgeCheck,
+  ChevronLeft,
+  ChevronRight,
   Dumbbell,
   Flame,
   Hammer,
@@ -26,7 +28,7 @@ import {
 import { apiRequest, resolveImageUrl } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 import { flyToCart } from '@/lib/flyToCart';
-import { Category, Product, SellerSummary } from '@/types';
+import { Banner, Category, Product, SellerSummary } from '@/types';
 import { useStore } from '@/context/StoreContext';
 import { ProductCard } from '@/components/ProductCard';
 
@@ -161,6 +163,10 @@ function DealCard({
 
 export default function HomePage() {
   const { settings } = useStore();
+  const [banners, setBanners] = useState<Banner[]>([]);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [bannerPaused, setBannerPaused] = useState(false);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [deals, setDeals] = useState<Product[]>([]);
   const [latest, setLatest] = useState<Product[]>([]);
@@ -168,6 +174,52 @@ export default function HomePage() {
   const [sellerPreviews, setSellerPreviews] = useState<Record<string, Product[]>>({});
   const [loading, setLoading] = useState(true);
   const [secondsLeft, setSecondsLeft] = useState(2 * 3600 + 14 * 60 + 35);
+
+  const defaultSlides: Banner[] = useMemo(
+    () => [
+      // {
+      //   id: -1,
+      //   badge: 'Trending Deals',
+      //   title: 'Trending Deals — Top Products, Best Prices',
+      //   subtitle: 'Shop more, save more with limited time offers across every category.',
+      //   imageUrl: '/images/banners/banner1.webp',
+      //   ctaLabel: 'Shop Trending Deals',
+      //   ctaHref: '/shop?category=todays-deals',
+      //   showTextOverlay: false,
+      //   sortOrder: 0,
+      //   isActive: true,
+      // },
+      // {
+      //   id: -2,
+      //   badge: 'Best Deals',
+      //   title: 'Shop the Best Deals!',
+      //   subtitle: 'Top picks across footwear, audio, smartwatches, cameras, beauty, and bags.',
+      //   imageUrl: '/images/banners/banner2.webp',
+      //   ctaLabel: 'Shop Now',
+      //   ctaHref: '/shop?category=best-sellers',
+      //   showTextOverlay: false,
+      //   sortOrder: 1,
+      //   isActive: true,
+      // },
+    ],
+    []
+  );
+
+  const activeSlides = banners.length > 0 ? banners : defaultSlides;
+
+  useEffect(() => {
+    if (bannerPaused || activeSlides.length <= 1) return;
+    const timer = setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % activeSlides.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, [bannerPaused, activeSlides.length]);
+
+  useEffect(() => {
+    if (slideIdx >= activeSlides.length) {
+      setSlideIdx(0);
+    }
+  }, [activeSlides.length, slideIdx]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -179,7 +231,8 @@ export default function HomePage() {
   useEffect(() => {
     async function load() {
       try {
-        const [catRes, dealsRes, featRes, latestRes, sellerRes] = await Promise.all([
+        const [bannerRes, catRes, dealsRes, featRes, latestRes, sellerRes] = await Promise.all([
+          apiRequest<{ banners: Banner[] }>('/banners').catch(() => ({ banners: [] })),
           apiRequest<{ categories: Category[] }>('/categories'),
           apiRequest<{ products: Product[] }>('/products?category=todays-deals&limit=4'),
           apiRequest<{ products: Product[] }>('/products?featured=true&limit=4'),
@@ -187,6 +240,7 @@ export default function HomePage() {
           apiRequest<{ sellers: SellerSummary[] }>('/sellers'),
         ]);
 
+        setBanners(bannerRes.banners);
         setCategories(catRes.categories);
         setDeals(
           dealsRes.products.length >= 2
@@ -247,130 +301,238 @@ export default function HomePage() {
 
   return (
     <div className="bg-white">
-      {/* 1. Hero Banner Card */}
+      {/* 1. Dynamic Hero Carousel Banner (Managed from Admin -> Banners) */}
       <section className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#fdecd8] via-[#fff5e9] to-[#f2ece1] border border-orange-100/80">
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 px-6 py-10 sm:px-10 sm:py-12 lg:py-14">
-            {/* Left Copy */}
-            <div className="lg:col-span-6 space-y-5 relative z-10">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/80 backdrop-blur-sm border border-orange-200/70 px-3 py-1 text-[11px] font-semibold text-orange-700">
-                <Sparkles className="h-3.5 w-3.5" />
-                Multi-Vendor Marketplace
-              </div>
+        <div
+          className="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm"
+          onMouseEnter={() => setBannerPaused(true)}
+          onMouseLeave={() => setBannerPaused(false)}
+          onTouchStart={(e) => setTouchStartX(e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            if (touchStartX === null || activeSlides.length <= 1) return;
+            const delta = e.changedTouches[0].clientX - touchStartX;
+            if (Math.abs(delta) > 45) {
+              setSlideIdx((prev) =>
+                delta < 0
+                  ? (prev + 1) % activeSlides.length
+                  : (prev - 1 + activeSlides.length) % activeSlides.length
+              );
+            }
+            setTouchStartX(null);
+          }}
+        >
+          <div
+            className="flex transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+            style={{ transform: `translateX(-${slideIdx * 100}%)` }}
+          >
+            {activeSlides.map((slide) => {
+              const hasCustomImage = Boolean(slide.imageUrl && slide.imageUrl.trim());
+              if (hasCustomImage) {
+                const desktopSrc = resolveImageUrl(slide.imageUrl);
+                const mobileSrc = slide.mobileImageUrl
+                  ? resolveImageUrl(slide.mobileImageUrl)
+                  : desktopSrc;
+                const slideInner = slide.showTextOverlay ? (
+                  <div className="relative w-full aspect-[16/10] sm:aspect-[16/6] lg:aspect-[16/5.2] min-h-[260px] max-h-[480px] overflow-hidden">
+                    <picture>
+                      <source media="(max-width: 639px)" srcSet={mobileSrc} />
+                      <img
+                        src={desktopSrc}
+                        alt={slide.title}
+                        className="h-full w-full object-cover"
+                      />
+                    </picture>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-bold tracking-tight text-[#0f1c2e] leading-[1.12]">
-                Discover Extraordinary Goods From Verified Sellers
-              </h1>
+                    <div className="absolute inset-0 bg-gradient-to-r from-slate-950/70 via-slate-950/35 to-transparent" />
+                    <div className="absolute inset-0 flex flex-col justify-center px-6 sm:px-12 lg:px-14 max-w-2xl space-y-3 sm:space-y-4">
+                      {slide.badge && (
+                        <span className="self-start inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-orange-600">
+                          <Sparkles className="h-3 w-3" />
+                          {slide.badge}
+                        </span>
+                      )}
+                      <h1 className="text-2xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-white leading-[1.1]">
+                        {slide.title}
+                      </h1>
+                      {slide.subtitle && (
+                        <p className="text-xs sm:text-sm lg:text-base text-white/85 max-w-lg leading-relaxed line-clamp-2 sm:line-clamp-3">
+                          {slide.subtitle}
+                        </p>
+                      )}
+                      {(slide.ctaLabel || slide.secondaryCtaLabel) && (
+                        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                          {slide.ctaLabel && (
+                            <Link
+                              href={slide.ctaHref || '/shop'}
+                              className="inline-flex items-center justify-center rounded-lg bg-orange-500 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-orange-600 transition"
+                            >
+                              {slide.ctaLabel}
+                            </Link>
+                          )}
+                          {slide.secondaryCtaLabel && (
+                            <Link
+                              href={slide.secondaryCtaHref || '/stores'}
+                              className="inline-flex items-center justify-center rounded-lg border border-white/60 bg-white/15 backdrop-blur-sm px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-white/25 transition"
+                            >
+                              {slide.secondaryCtaLabel}
+                            </Link>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="relative w-full aspect-[16/9] sm:aspect-[16/7.2] lg:aspect-[16/6.4] max-h-[480px] overflow-hidden bg-slate-50">
+                    {/* Soft blurred backdrop so banners of any aspect ratio fill edge-to-edge without cropping text */}
+                    <img
+                      src={desktopSrc}
+                      alt=""
+                      aria-hidden="true"
+                      className="hidden sm:block absolute inset-0 h-full w-full object-cover scale-110 blur-2xl opacity-45"
+                    />
+                    <picture className="relative z-10 block h-full w-full">
+                      <source media="(max-width: 639px)" srcSet={mobileSrc} />
+                      <img
+                        src={desktopSrc}
+                        alt={slide.title}
+                        className="h-full w-full object-cover"
+                      />
+                    </picture>
+                  </div>
+                );
 
-              <p className="text-sm sm:text-base text-slate-600 max-w-lg leading-relaxed">
-                Handcrafted artisan pieces, top-brand electronics, fashion, home essentials &amp;
-                more, sold directly by independent businesses.
-              </p>
+                return (
+                  <div key={slide.id} className="w-full shrink-0">
+                    {!slide.showTextOverlay && slide.ctaHref ? (
+                      <Link href={slide.ctaHref} className="block w-full">
+                        {slideInner}
+                      </Link>
+                    ) : (
+                      slideInner
+                    )}
+                  </div>
+                );
+              }
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  href="/shop?category=best-sellers"
-                  className="inline-flex items-center justify-center rounded-lg bg-orange-500 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 transition"
+              // Default built-in slide when no custom banners are uploaded yet
+              return (
+                <div
+                  key={slide.id}
+                  className="w-full shrink-0 bg-gradient-to-br from-[#fdecd8] via-[#fff5e9] to-[#f2ece1]"
                 >
-                  Shop Best Deals
-                </Link>
-                <Link
-                  href="/stores"
-                  className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-800 hover:border-slate-400 hover:bg-slate-50 transition"
-                >
-                  Explore Local Shops
-                </Link>
-              </div>
-            </div>
+                  <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 px-6 py-10 sm:px-10 sm:py-12 lg:py-14">
+                    <div className="lg:col-span-6 space-y-5 relative z-10">
+                      {slide.badge && (
+                        <div className="inline-flex items-center gap-1.5 rounded-full bg-white/80 backdrop-blur-sm border border-orange-200/70 px-3 py-1 text-[11px] font-semibold text-orange-700">
+                          <Sparkles className="h-3.5 w-3.5" />
+                          {slide.badge}
+                        </div>
+                      )}
 
-            {/* Right Visual Collage */}
-            <div className="lg:col-span-6 relative">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {/* Tile 1 */}
-                <div className="relative rounded-2xl bg-white p-2 shadow-sm border border-white/80 aspect-[4/4.3] overflow-hidden">
-                  <img
-                    src="/images/products/kettle.svg"
-                    alt="Handcrafted Kettle"
-                    className="h-full w-full object-cover rounded-xl"
-                  />
-                  <div className="absolute bottom-3 left-3 rounded-lg bg-white/95 px-2.5 py-1 shadow-sm text-[10px]">
-                    <p className="text-slate-400 leading-none">Sold by</p>
-                    <p className="font-bold text-slate-900 mt-0.5">Atelier Nord</p>
+                      <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-bold tracking-tight text-[#0f1c2e] leading-[1.12]">
+                        {slide.title}
+                      </h1>
+
+                      {slide.subtitle && (
+                        <p className="text-sm sm:text-base text-slate-600 max-w-lg leading-relaxed">
+                          {slide.subtitle}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        {slide.ctaLabel && (
+                          <Link
+                            href={slide.ctaHref || '/shop'}
+                            className="inline-flex items-center justify-center rounded-lg bg-orange-500 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 transition"
+                          >
+                            {slide.ctaLabel}
+                          </Link>
+                        )}
+                        {slide.secondaryCtaLabel && (
+                          <Link
+                            href={slide.secondaryCtaHref || '/stores'}
+                            className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-800 hover:border-slate-400 hover:bg-slate-50 transition"
+                          >
+                            {slide.secondaryCtaLabel}
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="lg:col-span-6 relative">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div className="relative rounded-2xl bg-white p-2 shadow-sm border border-white/80 aspect-[4/4.3] overflow-hidden">
+                          <img
+                            src="/images/products/kettle.svg"
+                            alt="Handcrafted Kettle"
+                            className="h-full w-full object-cover rounded-xl"
+                          />
+                        </div>
+                        <div className="relative rounded-2xl bg-white p-2 shadow-sm border border-white/80 aspect-[4/4.3] overflow-hidden sm:mt-4">
+                          <img
+                            src="/images/products/keyboard.svg"
+                            alt="Mechanical Keyboard"
+                            className="h-full w-full object-cover rounded-xl"
+                          />
+                        </div>
+                        <div className="hidden sm:block relative rounded-2xl bg-white p-2 shadow-sm border border-white/80 aspect-[4/4.3] overflow-hidden">
+                          <img
+                            src="/images/products/desk-lamp.svg"
+                            alt="Studio Desk Lamp"
+                            className="h-full w-full object-cover rounded-xl"
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
-
-                {/* Tile 2 */}
-                <div className="relative rounded-2xl bg-white p-2 shadow-sm border border-white/80 aspect-[4/4.3] overflow-hidden sm:mt-4">
-                  <img
-                    src="/images/products/keyboard.svg"
-                    alt="Mechanical Keyboard"
-                    className="h-full w-full object-cover rounded-xl"
-                  />
-                  <div className="absolute bottom-3 left-3 rounded-lg bg-white/95 px-2.5 py-1 shadow-sm text-[10px]">
-                    <p className="text-slate-400 leading-none">Sold by</p>
-                    <p className="font-bold text-slate-900 mt-0.5">Klangwerk</p>
-                  </div>
-                </div>
-
-                {/* Tile 3 */}
-                <div className="hidden sm:block relative rounded-2xl bg-white p-2 shadow-sm border border-white/80 aspect-[4/4.3] overflow-hidden">
-                  <img
-                    src="/images/products/desk-lamp.svg"
-                    alt="Studio Desk Lamp"
-                    className="h-full w-full object-cover rounded-xl"
-                  />
-                </div>
-
-                {/* Tile 4 */}
-                <div className="relative rounded-2xl bg-white p-2 shadow-sm border border-white/80 aspect-[4/4] overflow-hidden">
-                  <img
-                    src="/images/products/headphones.svg"
-                    alt="Studio ANC Headphones"
-                    className="h-full w-full object-cover rounded-xl"
-                  />
-                </div>
-
-                {/* Tile 5 */}
-                <div className="relative rounded-2xl bg-white p-2 shadow-sm border border-white/80 aspect-[4/4] overflow-hidden">
-                  <img
-                    src="/images/products/tote-bag.svg"
-                    alt="Full-Grain Leather Tote"
-                    className="h-full w-full object-cover rounded-xl"
-                  />
-                </div>
-
-                {/* Tile 6 */}
-                <div className="hidden sm:block relative rounded-2xl bg-white p-2 shadow-sm border border-white/80 aspect-[4/4] overflow-hidden sm:-mt-4">
-                  <img
-                    src="/images/products/smartwatch.svg"
-                    alt="Titanium Smartwatch"
-                    className="h-full w-full object-cover rounded-xl"
-                  />
-                </div>
-              </div>
-
-              {/* Floating Trust Pills */}
-              <div className="mt-4 lg:mt-0 lg:absolute lg:-left-6 lg:bottom-6 flex flex-wrap lg:flex-col gap-2 z-20">
-                <div className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 shadow-md border border-slate-100">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
-                    <ShieldCheck className="h-4 w-4" />
-                  </span>
-                  <span className="text-[11px] font-semibold text-slate-800">
-                    Buyer Protection Guaranteed
-                  </span>
-                </div>
-                <div className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 shadow-md border border-slate-100">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 text-amber-500">
-                    <Star className="h-4 w-4 fill-amber-400" />
-                  </span>
-                  <div className="leading-tight">
-                    <p className="text-xs font-bold text-slate-900">4.9/5</p>
-                    <p className="text-[10px] text-slate-500">Vendor Rating</p>
-                  </div>
-                </div>
-              </div>
-            </div>
+              );
+            })}
           </div>
+
+          {/* Prev / Next Arrows */}
+          {activeSlides.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  setSlideIdx(
+                    (prev) => (prev - 1 + activeSlides.length) % activeSlides.length
+                  )
+                }
+                aria-label="Previous banner"
+                className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-900/40 text-white backdrop-blur-md opacity-0 group-hover:opacity-100 hover:bg-slate-900/65 transition"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setSlideIdx((prev) => (prev + 1) % activeSlides.length)
+                }
+                aria-label="Next banner"
+                className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-900/40 text-white backdrop-blur-md opacity-0 group-hover:opacity-100 hover:bg-slate-900/65 transition"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+
+              {/* Frosted Bottom-Left Pill Dots */}
+              <div className="absolute left-4 bottom-4 z-20 flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-900/45 px-2.5 py-1.5 backdrop-blur-md shadow-[0_4px_12px_rgba(15,23,42,0.2)]">
+                {activeSlides.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setSlideIdx(idx)}
+                    aria-label={`Go to banner ${idx + 1}`}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${idx === slideIdx
+                      ? 'w-5 bg-white shadow-sm'
+                      : 'w-1.5 bg-white/50 hover:bg-white/85'
+                      }`}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </section>
 

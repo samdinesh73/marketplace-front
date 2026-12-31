@@ -3,8 +3,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  Download,
   Edit3,
   ExternalLink,
+  FileSpreadsheet,
   ImagePlus,
   Layers,
   Plus,
@@ -13,7 +15,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { apiRequest, resolveImageUrl } from '@/lib/api';
+import { apiRequest, getStoredToken, resolveImageUrl } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 import { Category, Product, VariationAttribute } from '@/types';
 import { useStore } from '@/context/StoreContext';
@@ -80,6 +82,18 @@ export default function SellerProductsPage() {
   const [newImageUrl, setNewImageUrl] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+
+  // CSV Import Modal
+  const [csvModalOpen, setCsvModalOpen] = useState(false);
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [importingCsv, setImportingCsv] = useState(false);
+  const [csvResult, setCsvResult] = useState<{
+    importedCount: number;
+    createdCount: number;
+    updatedCount: number;
+    skippedCount: number;
+    errors: string[];
+  } | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -299,6 +313,93 @@ export default function SellerProductsPage() {
     }
   };
 
+  const handleDownloadSampleCsv = async () => {
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api';
+      const token = getStoredToken();
+      const response = await fetch(`${apiUrl}/seller/products/sample-csv`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Could not download sample CSV');
+      const csvText = await response.text();
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sample-products-import.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      notify('Downloaded sample-products-import.csv');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not download sample CSV', 'error');
+    }
+  };
+
+  const handleExportCsv = async () => {
+    try {
+      const qs = new URLSearchParams();
+      if (search.trim()) qs.set('search', search.trim());
+      if (categoryFilter) qs.set('categoryId', categoryFilter);
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api';
+      const token = getStoredToken();
+      const response = await fetch(`${apiUrl}/seller/products/export-csv?${qs.toString()}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to export products CSV');
+      const csvText = await response.text();
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `my-products-export-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      notify(`Exported ${total} product(s) to CSV`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Export failed', 'error');
+    }
+  };
+
+  const handleImportCsv = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!csvFile) {
+      notify('Please choose a CSV file to upload', 'error');
+      return;
+    }
+    setImportingCsv(true);
+    setCsvResult(null);
+    try {
+      const body = new FormData();
+      body.append('file', csvFile);
+      const res = await apiRequest<{
+        importedCount: number;
+        createdCount: number;
+        updatedCount: number;
+        skippedCount: number;
+        errors: string[];
+      }>('/seller/products/import-csv', {
+        method: 'POST',
+        body,
+      });
+      setCsvResult(res);
+      notify(
+        `Imported ${res.importedCount} product(s) (${res.createdCount} new, ${res.updatedCount} updated)`
+      );
+      setPage(1);
+      await loadData();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'CSV import failed', 'error');
+    } finally {
+      setImportingCsv(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -308,9 +409,33 @@ export default function SellerProductsPage() {
           </p>
           <h1 className="font-serif text-4xl text-ink-900 mt-1">My Products</h1>
         </div>
-        <button onClick={openNew} className="btn-primary">
-          <Plus className="h-4 w-4" /> Add Product
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={total === 0}
+            className="btn-secondary"
+          >
+            <Download className="h-4 w-4" /> Export CSV
+          </button>
+          <button type="button" onClick={handleDownloadSampleCsv} className="btn-secondary">
+            <Download className="h-4 w-4" /> Sample CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCsvFile(null);
+              setCsvResult(null);
+              setCsvModalOpen(true);
+            }}
+            className="btn-secondary"
+          >
+            <FileSpreadsheet className="h-4 w-4" /> Import CSV
+          </button>
+          <button onClick={openNew} className="btn-primary">
+            <Plus className="h-4 w-4" /> Add Product
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-3 rounded-2xl border border-ink-100 bg-white p-4">
@@ -454,6 +579,104 @@ export default function SellerProductsPage() {
           }}
         />
       </div>
+
+      {/* CSV Bulk Import Modal */}
+      {csvModalOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between border-b border-ink-100 pb-3">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-700">
+                  Bulk Upload
+                </p>
+                <h2 className="font-serif text-2xl text-ink-900">Import Products via CSV</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCsvModalOpen(false)}
+                className="text-ink-500 hover:text-ink-900"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-ink-100 bg-brand-50/70 p-4 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-ink-900 uppercase tracking-wider">
+                  Supported CSV Columns
+                </span>
+                <button
+                  type="button"
+                  onClick={handleDownloadSampleCsv}
+                  className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline"
+                >
+                  <Download className="h-3.5 w-3.5" /> Download Sample CSV
+                </button>
+              </div>
+              <p className="font-mono text-[11px] text-ink-700 break-words leading-relaxed">
+                name, sku, category, price, compareAtPrice, stock, brand, imageUrl, gallery,
+                description, isActive, variants
+              </p>
+              <p className="text-[11px] text-ink-500">
+                • Matching SKUs in your store will be updated; new SKUs create new listings.
+                <br />• Auto categories (Best Sellers, New Arrivals, Today&apos;s Deals, Clearance)
+                cannot be assigned manually.
+                <br />• Separate multiple gallery URLs or variants with{' '}
+                <code className="font-mono">|</code> (e.g.{' '}
+                <code className="font-mono">Weight:250g:SKU-250:349:25</code>).
+              </p>
+            </div>
+
+            <form onSubmit={handleImportCsv} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-ink-700 mb-1.5">
+                  Select CSV File
+                </label>
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={(e) => setCsvFile(e.target.files?.[0] ?? null)}
+                  className="block w-full rounded-lg border border-ink-100 bg-white p-2.5 text-xs text-ink-900 file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-brand-700"
+                />
+              </div>
+
+              {csvResult && (
+                <div className="rounded-xl border border-ink-100 bg-white p-3.5 text-xs space-y-2">
+                  <p className="font-semibold text-ink-900">
+                    Done: {csvResult.createdCount} created, {csvResult.updatedCount} updated,{' '}
+                    {csvResult.skippedCount} skipped
+                  </p>
+                  {csvResult.errors.length > 0 && (
+                    <ul className="max-h-32 overflow-y-auto space-y-1 text-rose-700 text-[11px]">
+                      {csvResult.errors.map((err, i) => (
+                        <li key={i}>• {err}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-ink-100">
+                <button
+                  type="button"
+                  onClick={() => setCsvModalOpen(false)}
+                  className="btn-secondary rounded-lg"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={importingCsv || !csvFile}
+                  className="btn-primary rounded-lg"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  {importingCsv ? 'Importing...' : 'Upload & Import'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Product Slide-Up Bottom Sheet (matches product table width) */}
       <div

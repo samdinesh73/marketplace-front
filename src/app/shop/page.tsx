@@ -165,8 +165,8 @@ function ShopContent() {
                 setPage(1);
               }}
               className={`w-full flex items-center justify-between py-1 text-left transition ${category === ''
-                  ? 'font-semibold text-brand-600'
-                  : 'text-ink-500 hover:text-ink-900'
+                ? 'font-semibold text-brand-600'
+                : 'text-ink-500 hover:text-ink-900'
                 }`}
             >
               <span>All Products</span>
@@ -181,8 +181,8 @@ function ShopContent() {
                   setPage(1);
                 }}
                 className={`w-full flex items-center justify-between py-1 text-left transition ${category === cat.slug
-                    ? 'font-semibold text-brand-600'
-                    : 'text-ink-500 hover:text-ink-900'
+                  ? 'font-semibold text-brand-600'
+                  : 'text-ink-500 hover:text-ink-900'
                   }`}
               >
                 <span>{cat.name}</span>
@@ -231,8 +231,8 @@ function ShopContent() {
                         : applyPricePreset(preset.min, preset.max)
                     }
                     className={`w-full flex items-center justify-between py-1 text-left transition ${active
-                        ? 'font-semibold text-brand-600'
-                        : 'text-ink-500 hover:text-ink-900'
+                      ? 'font-semibold text-brand-600'
+                      : 'text-ink-500 hover:text-ink-900'
                       }`}
                   >
                     <span>{preset.label}</span>
@@ -372,7 +372,7 @@ function ShopContent() {
 
             {/* Sidebar Search */}
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ink-300" />
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ink-300" />
               <input
                 type="text"
                 value={search}
@@ -413,8 +413,8 @@ function ShopContent() {
                     type="button"
                     onClick={() => setGridCols(3)}
                     className={`px-2.5 py-1 text-[11px] font-semibold uppercase ${gridCols === 3
-                        ? 'bg-brand-600 text-white'
-                        : 'text-ink-500 hover:text-ink-900'
+                      ? 'bg-brand-600 text-white'
+                      : 'text-ink-500 hover:text-ink-900'
                       }`}
                     title="3 columns"
                   >
@@ -424,8 +424,8 @@ function ShopContent() {
                     type="button"
                     onClick={() => setGridCols(4)}
                     className={`px-2.5 py-1 text-[11px] font-semibold uppercase ${gridCols === 4
-                        ? 'bg-brand-600 text-white'
-                        : 'text-ink-500 hover:text-ink-900'
+                      ? 'bg-brand-600 text-white'
+                      : 'text-ink-500 hover:text-ink-900'
                       }`}
                     title="4 columns"
                   >
@@ -569,8 +569,8 @@ function ShopContent() {
                     type="button"
                     onClick={() => setPage(pNum)}
                     className={`h-9 w-9 border text-xs font-semibold transition ${pNum === page
-                        ? 'border-brand-600 bg-brand-600 text-white'
-                        : 'border-ink-100 bg-white text-ink-700 hover:border-brand-600'
+                      ? 'border-brand-600 bg-brand-600 text-white'
+                      : 'border-ink-100 bg-white text-ink-700 hover:border-brand-600'
                       }`}
                   >
                     {pNum}
@@ -608,8 +608,8 @@ function ShopContent() {
           aria-modal="true"
           aria-label="Refine Results"
           className={`absolute inset-x-0 bottom-0 sm:inset-y-0 sm:left-0 sm:right-auto flex max-h-[85vh] sm:max-h-none sm:h-full w-full sm:w-[340px] sm:max-w-[90vw] flex-col rounded-t-2xl sm:rounded-none bg-white shadow-2xl transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${mobileFiltersOpen
-              ? 'translate-y-0 sm:translate-x-0'
-              : 'translate-y-full sm:translate-y-0 sm:-translate-x-full'
+            ? 'translate-y-0 sm:translate-x-0'
+            : 'translate-y-full sm:translate-y-0 sm:-translate-x-full'
             }`}
         >
           {/* Mobile grab handle */}

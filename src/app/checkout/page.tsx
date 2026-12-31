@@ -154,6 +154,14 @@ export default function CheckoutPage() {
       method: 'POST',
       body: JSON.stringify({
         couponCode: appliedCoupon?.code ?? null,
+        shippingName,
+        shippingPhone,
+        shippingAddress,
+        shippingCity,
+        shippingState,
+        shippingPostal,
+        shippingCountry,
+        notes: notes || null,
       }),
     });
 

@@ -110,9 +110,9 @@ export function ProductCard({ product }: { product: Product }) {
           <Heart className={`h-3.5 w-3.5 transition-transform duration-200 ${isSaved ? 'fill-current scale-110' : ''}`} />
         </button>
 
-        {/* Pagination Bars at Bottom of Image */}
+        {/* Pagination Dots — Bottom-Left Frosted Pill */}
         {images.length > 1 && (
-          <div className="absolute bottom-3 md:bottom-11 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 px-2 py-1 bg-black/20 backdrop-blur-[2px]">
+          <div className="absolute left-2.5 bottom-2.5 md:group-hover:bottom-11 z-10 flex items-center gap-1 rounded-full border border-white/20 bg-slate-900/45 px-2 py-1.5 backdrop-blur-md shadow-[0_4px_12px_rgba(15,23,42,0.2)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
             {images.map((_, idx) => (
               <button
                 key={idx}
@@ -122,8 +122,11 @@ export function ProductCard({ product }: { product: Product }) {
                   setAutoIdx(idx);
                 }}
                 aria-label={`View image ${idx + 1}`}
-                className={`h-1 transition-all duration-300 ${idx === activeIdx ? 'w-5 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
-                  }`}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  idx === activeIdx
+                    ? 'w-4 bg-white shadow-sm'
+                    : 'w-1.5 bg-white/50 hover:bg-white/85'
+                }`}
               />
             ))}
           </div>
