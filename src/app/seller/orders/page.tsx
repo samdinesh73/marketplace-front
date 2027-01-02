@@ -23,6 +23,12 @@ interface SellerOrderItemRow {
   commissionRate: number;
   commissionAmount: number;
   sellerEarning: number;
+  courierName?: string | null;
+  trackingNumber?: string | null;
+  trackingUrl?: string | null;
+  estimatedDelivery?: string | null;
+  shippedAt?: string | null;
+  deliveredAt?: string | null;
   order: {
     id: number;
     orderNumber: string;
@@ -49,6 +55,54 @@ export default function SellerOrdersPage() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<SellerOrderItemRow | null>(null);
+  const [trackCourier, setTrackCourier] = useState('');
+  const [trackNumber, setTrackNumber] = useState('');
+  const [trackUrl, setTrackUrl] = useState('');
+  const [trackEta, setTrackEta] = useState('');
+  const [savingTrack, setSavingTrack] = useState(false);
+
+  const openOrderModal = (item: SellerOrderItemRow) => {
+    setSelected(item);
+    setTrackCourier(item.courierName ?? '');
+    setTrackNumber(item.trackingNumber ?? '');
+    setTrackUrl(item.trackingUrl ?? '');
+    setTrackEta(item.estimatedDelivery ? item.estimatedDelivery.slice(0, 10) : '');
+  };
+
+  const saveTracking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected) return;
+    setSavingTrack(true);
+    try {
+      await apiRequest(`/seller/orders/${selected.id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: selected.sellerStatus,
+          courierName: trackCourier.trim() || null,
+          trackingNumber: trackNumber.trim() || null,
+          trackingUrl: trackUrl.trim() || null,
+          estimatedDelivery: trackEta || null,
+        }),
+      });
+      notify('Shipment tracking saved');
+      await load();
+      setSelected((prev) =>
+        prev
+          ? {
+            ...prev,
+            courierName: trackCourier.trim() || null,
+            trackingNumber: trackNumber.trim() || null,
+            trackingUrl: trackUrl.trim() || null,
+            estimatedDelivery: trackEta || null,
+          }
+          : null
+      );
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to save tracking', 'error');
+    } finally {
+      setSavingTrack(false);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -106,11 +160,10 @@ export default function SellerOrdersPage() {
             <button
               key={s}
               onClick={() => setStatusFilter(s)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                statusFilter === s
-                  ? 'bg-ink-900 text-white'
-                  : 'bg-brand-50 text-ink-700 hover:bg-brand-100'
-              }`}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${statusFilter === s
+                ? 'bg-ink-900 text-white'
+                : 'bg-brand-50 text-ink-700 hover:bg-brand-100'
+                }`}
             >
               {s}
             </button>
@@ -118,7 +171,7 @@ export default function SellerOrdersPage() {
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-300" />
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-300" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -221,7 +274,7 @@ export default function SellerOrdersPage() {
                   </td>
                   <td className="p-4 text-right">
                     <button
-                      onClick={() => setSelected(item)}
+                      onClick={() => openOrderModal(item)}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-500 hover:bg-brand-50 hover:text-ink-900"
                     >
                       <Eye className="h-4 w-4" />
@@ -280,6 +333,62 @@ export default function SellerOrdersPage() {
                 <span>{formatMoney(selected.sellerEarning, settings.currencySymbol)}</span>
               </div>
             </div>
+
+            <form onSubmit={saveTracking} className="rounded-xl border border-ink-100 p-4 space-y-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-900">
+                Shipment Tracking Details
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-ink-600 mb-1">
+                    Courier Name
+                  </label>
+                  <input
+                    value={trackCourier}
+                    onChange={(e) => setTrackCourier(e.target.value)}
+                    placeholder="Delhivery, BlueDart..."
+                    className="input-field py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-ink-600 mb-1">
+                    Tracking Number
+                  </label>
+                  <input
+                    value={trackNumber}
+                    onChange={(e) => setTrackNumber(e.target.value)}
+                    placeholder="AWB / Tracking ID"
+                    className="input-field py-2 text-xs font-mono"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold text-ink-600 mb-1">
+                    Tracking URL (Optional)
+                  </label>
+                  <input
+                    type="url"
+                    value={trackUrl}
+                    onChange={(e) => setTrackUrl(e.target.value)}
+                    placeholder="https://courier.example.com/track/..."
+                    className="input-field py-2 text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold text-ink-600 mb-1">
+                    Estimated Delivery Date
+                  </label>
+                  <input
+                    type="date"
+                    value={trackEta}
+                    onChange={(e) => setTrackEta(e.target.value)}
+                    className="input-field py-2 text-xs"
+                  />
+                </div>
+              </div>
+              <button type="submit" disabled={savingTrack} className="btn-primary py-2 text-xs w-full">
+                {savingTrack ? 'Saving...' : 'Save Tracking Details'}
+              </button>
+            </form>
           </div>
         </div>
       )}

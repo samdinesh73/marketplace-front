@@ -1,7 +1,16 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, CheckCircle2, Clock, History, Percent, Wallet } from 'lucide-react';
+import Link from 'next/link';
+import {
+  AlertTriangle,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  History,
+  Percent,
+  Wallet,
+} from 'lucide-react';
 import { apiRequest } from '@/lib/api';
 import { formatDate, formatMoney, orderStatusStyle } from '@/lib/format';
 import { OrderStatus } from '@/types';
@@ -39,6 +48,8 @@ interface SellerSettlementsPayload {
   summary: {
     holdDays: number;
     commissionRate: number;
+    kycStatus?: string;
+    kycNotes?: string | null;
     dueAmount: number;
     dueItemCount: number;
     upcomingAmount: number;
@@ -102,6 +113,29 @@ export default function SellerSettlementsPage() {
           after each order is placed.
         </p>
       </div>
+
+      {data.summary.kycStatus && data.summary.kycStatus !== 'VERIFIED' && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold text-amber-900">
+                Settlements are on hold — KYC status: {data.summary.kycStatus}
+              </p>
+              <p className="text-xs text-amber-800">
+                {data.summary.kycStatus === 'SUBMITTED'
+                  ? 'Your payout & KYC details have been submitted and are awaiting admin verification. Settlements will unlock once approved.'
+                  : data.summary.kycStatus === 'REJECTED'
+                    ? `Your KYC was rejected${data.summary.kycNotes ? `: ${data.summary.kycNotes}` : '.'} Please update your details to unlock payouts.`
+                    : 'Please submit your bank account / UPI and tax details in Store Profile so admin can verify your KYC and release payouts.'}
+              </p>
+            </div>
+          </div>
+          <Link href="/seller/settings" className="btn-primary py-2 px-4 text-xs shrink-0">
+            Update KYC Details
+          </Link>
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -76,11 +76,10 @@ export default function AdminOrdersPage() {
             <button
               key={s}
               onClick={() => setStatusFilter(s)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                statusFilter === s
-                  ? 'bg-ink-900 text-white'
-                  : 'bg-brand-50 text-ink-700 hover:bg-brand-100'
-              }`}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${statusFilter === s
+                ? 'bg-ink-900 text-white'
+                : 'bg-brand-50 text-ink-700 hover:bg-brand-100'
+                }`}
             >
               {s}
             </button>
@@ -88,7 +87,7 @@ export default function AdminOrdersPage() {
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-300" />
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-300" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}

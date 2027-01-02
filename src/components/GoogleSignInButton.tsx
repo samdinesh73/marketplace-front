@@ -31,6 +31,10 @@ declare global {
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '';
 
+// Module-level guard so Google GSI is only initialized once across StrictMode remounts & route switches
+let initializedClientId: string | null = null;
+let activeCredentialHandler: ((credential?: string) => void) | null = null;
+
 interface GoogleSignInButtonProps {
   onSuccess: (user: User) => void;
   label?: 'signin_with' | 'signup_with' | 'continue_with';
@@ -43,34 +47,47 @@ export function GoogleSignInButton({
   const { loginWithGoogle, notify } = useStore();
   const btnContainerRef = useRef<HTMLDivElement>(null);
   const onSuccessRef = useRef(onSuccess);
+  const loginWithGoogleRef = useRef(loginWithGoogle);
+  const notifyRef = useRef(notify);
   const [busy, setBusy] = useState(false);
 
   onSuccessRef.current = onSuccess;
+  loginWithGoogleRef.current = loginWithGoogle;
+  notifyRef.current = notify;
 
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;
 
+    const handleCredential = async (credential?: string) => {
+      if (!credential) {
+        notifyRef.current('Google sign-in did not return a credential', 'error');
+        return;
+      }
+      setBusy(true);
+      try {
+        const user = await loginWithGoogleRef.current(credential);
+        onSuccessRef.current(user);
+      } catch (err) {
+        notifyRef.current(err instanceof Error ? err.message : 'Google sign-in failed', 'error');
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    activeCredentialHandler = handleCredential;
+
     const initGoogle = () => {
       if (!window.google?.accounts?.id || !btnContainerRef.current) return;
 
-      window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: async (response) => {
-          if (!response.credential) {
-            notify('Google sign-in did not return a credential', 'error');
-            return;
-          }
-          setBusy(true);
-          try {
-            const user = await loginWithGoogle(response.credential);
-            onSuccessRef.current(user);
-          } catch (err) {
-            notify(err instanceof Error ? err.message : 'Google sign-in failed', 'error');
-          } finally {
-            setBusy(false);
-          }
-        },
-      });
+      if (initializedClientId !== GOOGLE_CLIENT_ID) {
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: (response) => {
+            void activeCredentialHandler?.(response.credential);
+          },
+        });
+        initializedClientId = GOOGLE_CLIENT_ID;
+      }
 
       btnContainerRef.current.innerHTML = '';
       const width = Math.min(360, btnContainerRef.current.offsetWidth || 320);
@@ -85,7 +102,11 @@ export function GoogleSignInButton({
 
     if (window.google?.accounts?.id) {
       initGoogle();
-      return;
+      return () => {
+        if (activeCredentialHandler === handleCredential) {
+          activeCredentialHandler = null;
+        }
+      };
     }
 
     const existingScript = document.querySelector<HTMLScriptElement>(
@@ -93,7 +114,12 @@ export function GoogleSignInButton({
     );
     if (existingScript) {
       existingScript.addEventListener('load', initGoogle);
-      return () => existingScript.removeEventListener('load', initGoogle);
+      return () => {
+        existingScript.removeEventListener('load', initGoogle);
+        if (activeCredentialHandler === handleCredential) {
+          activeCredentialHandler = null;
+        }
+      };
     }
 
     const script = document.createElement('script');
@@ -102,7 +128,13 @@ export function GoogleSignInButton({
     script.defer = true;
     script.onload = initGoogle;
     document.body.appendChild(script);
-  }, [label, loginWithGoogle, notify]);
+
+    return () => {
+      if (activeCredentialHandler === handleCredential) {
+        activeCredentialHandler = null;
+      }
+    };
+  }, [label]);
 
   if (!GOOGLE_CLIENT_ID) {
     return (

@@ -40,6 +40,21 @@ export default function AccountPage() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [savingPass, setSavingPass] = useState(false);
+  const [resendingVerify, setResendingVerify] = useState(false);
+
+  const handleResendVerification = async () => {
+    setResendingVerify(true);
+    try {
+      const res = await apiRequest<{ message: string }>('/auth/resend-verification', {
+        method: 'POST',
+      });
+      notify(res.message);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to send verification link', 'error');
+    } finally {
+      setResendingVerify(false);
+    }
+  };
 
   useEffect(() => {
     if (user) {
@@ -228,6 +243,21 @@ export default function AccountPage() {
                 )}
               </div>
               <p className="text-xs text-ink-500 truncate">{user.email}</p>
+              {user.emailVerified === false && (
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-800">
+                    Unverified
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={resendingVerify}
+                    className="text-[11px] font-semibold text-brand-600 hover:underline disabled:opacity-50"
+                  >
+                    {resendingVerify ? 'Sending...' : 'Send verification link'}
+                  </button>
+                </div>
+              )}
             </div>
             <div className="flex flex-wrap gap-2">
               <button

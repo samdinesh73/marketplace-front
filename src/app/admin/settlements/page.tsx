@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   BadgeCheck,
   CalendarClock,
@@ -44,6 +45,14 @@ interface SellerBucket {
     ownerName: string;
     ownerEmail: string;
     ownerPhone?: string | null;
+    accountHolderName?: string | null;
+    bankName?: string | null;
+    bankAccountNumber?: string | null;
+    bankIfscCode?: string | null;
+    upiId?: string | null;
+    gstNumber?: string | null;
+    panNumber?: string | null;
+    kycStatus?: string;
   };
   amount: number;
   commissionTotal: number;
@@ -277,111 +286,165 @@ export default function AdminSettlementsPage() {
 
       {/* Due & Upcoming Seller Buckets */}
       {tab !== 'history' && (
-        <div className="space-y-4">
+        <div>
           {buckets.length === 0 ? (
-            <div className="rounded-2xl border border-ink-100 bg-white p-12 text-center space-y-2">
-              <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500 stroke-[1.5]" />
-              <p className="text-sm font-semibold text-ink-900">
+            <div className="rounded-xl border border-ink-100 bg-white p-12 text-center space-y-2">
+              <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-500 stroke-[1.5]" />
+              <p className="text-sm font-medium text-ink-900">
                 {tab === 'due'
-                  ? 'All caught up! No overdue seller payouts.'
-                  : 'No upcoming settlements within the 3-day window.'}
+                  ? 'All caught up — no seller payouts pending.'
+                  : 'No upcoming settlements in the 3-day hold window.'}
               </p>
               <p className="text-xs text-ink-500">
                 {tab === 'due'
-                  ? 'Any orders older than 3 days with unsettled items will appear here.'
-                  : 'New non-cancelled orders appear here until 3 days after placement.'}
+                  ? 'Eligible orders older than 3 days will appear here.'
+                  : 'New orders appear here until 3 days after placement.'}
               </p>
             </div>
           ) : (
-            buckets.map((bucket) => {
-              const isExpanded = expandedSellerId === bucket.seller.id;
-              return (
-                <div
-                  key={bucket.seller.id}
-                  className="rounded-2xl border border-ink-100 bg-white overflow-hidden"
-                >
-                  <div className="p-5 flex flex-wrap items-center justify-between gap-4">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-base font-bold text-ink-900 flex items-center gap-1.5">
-                          {bucket.seller.storeName}
-                          {bucket.seller.isVerified && (
-                            <BadgeCheck className="h-4 w-4 text-emerald-600" />
-                          )}
-                        </h3>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                            tab === 'due'
-                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                              : 'bg-amber-50 text-amber-700 border border-amber-200'
-                          }`}
-                        >
-                          {tab === 'due' ? 'Ready to Settle' : formatCountdown(bucket.targetDate)}
-                        </span>
-                      </div>
-                      <p className="text-xs text-ink-500">
-                        {bucket.seller.ownerName} • {bucket.seller.ownerEmail}
-                        {bucket.seller.ownerPhone ? ` • ${bucket.seller.ownerPhone}` : ''}
-                      </p>
-                      <p className="text-xs text-ink-600">
-                        {bucket.itemCount} item(s) • Gross{' '}
-                        <strong>{formatMoney(bucket.grossTotal, settings.currencySymbol)}</strong> •
-                        Commission{' '}
-                        <strong className="text-emerald-700">
-                          {formatMoney(bucket.commissionTotal, settings.currencySymbol)}
-                        </strong>
-                        {tab === 'upcoming' && (
-                          <>
-                            {' '}
-                            • Next eligible on{' '}
-                            <strong>{formatDate(bucket.targetDate)}</strong>
-                          </>
-                        )}
-                      </p>
-                    </div>
+            <div className="rounded-xl border border-ink-100 bg-white overflow-hidden divide-y divide-ink-100">
+              <div className="hidden lg:grid lg:grid-cols-12 gap-4 bg-[#fafafb] px-5 py-3 text-[11px] font-medium uppercase tracking-wider text-ink-500 border-b border-ink-100">
+                <div className="col-span-3">Seller</div>
+                <div className="col-span-3">Payout Account</div>
+                <div className="col-span-2">KYC</div>
+                <div className="col-span-2 text-right">
+                  {tab === 'due' ? 'Net Payable' : 'Upcoming'}
+                </div>
+                <div className="col-span-2 text-right">Action</div>
+              </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
-                      <div className="text-right">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-400">
-                          {tab === 'due' ? 'Net Payable' : 'Upcoming Payout'}
-                        </p>
-                        <p className="text-xl font-bold text-ink-900">
+              {buckets.map((bucket) => {
+                const isExpanded = expandedSellerId === bucket.seller.id;
+                const kyc = bucket.seller.kycStatus ?? 'PENDING';
+                const kycMeta =
+                  kyc === 'VERIFIED'
+                    ? { label: 'Verified', dot: 'bg-emerald-500', text: 'text-emerald-700' }
+                    : kyc === 'SUBMITTED'
+                      ? { label: 'In Review', dot: 'bg-sky-500', text: 'text-sky-700' }
+                      : kyc === 'REJECTED'
+                        ? { label: 'Rejected', dot: 'bg-rose-500', text: 'text-rose-700' }
+                        : { label: 'Pending', dot: 'bg-amber-400', text: 'text-ink-600' };
+                const initial = (bucket.seller.storeName || 'S').trim().charAt(0).toUpperCase();
+
+                return (
+                  <div key={bucket.seller.id}>
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center px-5 py-4 hover:bg-[#fafafb] transition-colors">
+                      {/* Seller */}
+                      <div className="lg:col-span-3 flex items-center gap-3 min-w-0">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-700">
+                          {initial}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-ink-900 flex items-center gap-1.5 truncate">
+                            {bucket.seller.storeName}
+                            {bucket.seller.isVerified && (
+                              <BadgeCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                            )}
+                          </p>
+                          <p className="text-xs text-ink-500 truncate">
+                            {bucket.seller.ownerEmail}
+                          </p>
+                          <p className="text-[11px] text-ink-400 tabular-nums mt-0.5">
+                            {bucket.itemCount} {bucket.itemCount === 1 ? 'item' : 'items'} · Gross{' '}
+                            {formatMoney(bucket.grossTotal, settings.currencySymbol)} · Fee{' '}
+                            {formatMoney(bucket.commissionTotal, settings.currencySymbol)}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Payout Account */}
+                      <div className="lg:col-span-3 min-w-0">
+                        {bucket.seller.bankAccountNumber ? (
+                          <div className="space-y-0.5">
+                            <p className="text-xs font-medium text-ink-900 truncate">
+                              {bucket.seller.bankName || 'Bank Account'}
+                            </p>
+                            <p className="text-xs font-mono text-ink-500 truncate">
+                              {bucket.seller.bankAccountNumber}
+                              {bucket.seller.bankIfscCode
+                                ? ` · ${bucket.seller.bankIfscCode}`
+                                : ''}
+                            </p>
+                          </div>
+                        ) : bucket.seller.upiId ? (
+                          <div className="space-y-0.5">
+                            <p className="text-xs font-medium text-ink-900">UPI</p>
+                            <p className="text-xs font-mono text-ink-500 truncate">
+                              {bucket.seller.upiId}
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-ink-400">No bank or UPI added</p>
+                        )}
+                      </div>
+
+                      {/* KYC */}
+                      <div className="lg:col-span-2">
+                        <span className={`inline-flex items-center gap-2 text-xs font-medium ${kycMeta.text}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${kycMeta.dot}`} />
+                          {kycMeta.label}
+                        </span>
+                        {tab === 'upcoming' && (
+                          <p className="text-[11px] text-ink-400 mt-0.5">
+                            Eligible {formatDate(bucket.targetDate)}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Net Payable */}
+                      <div className="lg:col-span-2 lg:text-right">
+                        <p className="text-base font-semibold tabular-nums text-ink-900">
                           {formatMoney(bucket.amount, settings.currencySymbol)}
                         </p>
+                        {tab === 'upcoming' && (
+                          <p className="text-[11px] text-ink-400">
+                            {formatCountdown(bucket.targetDate)}
+                          </p>
+                        )}
                       </div>
 
-                      {tab === 'due' && (
+                      {/* Action */}
+                      <div className="lg:col-span-2 flex items-center lg:justify-end gap-2">
+                        {tab === 'due' &&
+                          (bucket.seller.kycStatus === 'VERIFIED' ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSettleTarget(bucket);
+                                setPaymentRef('');
+                                setNotes('');
+                              }}
+                              className="rounded-lg bg-ink-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-brand-600 transition-colors"
+                            >
+                              Settle
+                            </button>
+                          ) : (
+                            <Link
+                              href="/admin/sellers"
+                              className="rounded-lg border border-ink-100 bg-white px-3 py-2 text-xs font-medium text-ink-700 hover:bg-slate-50 hover:border-ink-300 transition-colors whitespace-nowrap"
+                            >
+                              Review KYC
+                            </Link>
+                          ))}
+
                         <button
                           type="button"
-                          onClick={() => {
-                            setSettleTarget(bucket);
-                            setPaymentRef('');
-                            setNotes('');
-                          }}
-                          className="btn-primary rounded-xl"
+                          onClick={() =>
+                            setExpandedSellerId(isExpanded ? null : bucket.seller.id)
+                          }
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-400 hover:bg-slate-100 hover:text-ink-900 transition-colors shrink-0"
+                          title="View order items"
                         >
-                          Settle Now
+                          {isExpanded ? (
+                            <ChevronUp className="h-4 w-4" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4" />
+                          )}
                         </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedSellerId(isExpanded ? null : bucket.seller.id)
-                        }
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-ink-100 text-ink-600 hover:bg-brand-50"
-                        title="Toggle order items"
-                      >
-                        {isExpanded ? (
-                          <ChevronUp className="h-4 w-4" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4" />
-                        )}
-                      </button>
+                      </div>
                     </div>
-                  </div>
 
-                  {isExpanded && (
+                    {isExpanded && (
                     <div className="border-t border-ink-100 bg-brand-50/30 overflow-x-auto">
                       <table className="w-full text-left text-xs">
                         <thead>
@@ -443,7 +506,8 @@ export default function AdminSettlementsPage() {
                   )}
                 </div>
               );
-            })
+            })}
+            </div>
           )}
         </div>
       )}

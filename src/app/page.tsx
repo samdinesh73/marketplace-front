@@ -31,6 +31,14 @@ import { flyToCart } from '@/lib/flyToCart';
 import { Banner, Category, Product, SellerSummary } from '@/types';
 import { useStore } from '@/context/StoreContext';
 import { ProductCard } from '@/components/ProductCard';
+import {
+  BestSellersRow,
+  CustomerReviewsStrip,
+  PromoCodesStrip,
+  PublicCouponItem,
+  ReviewHighlightItem,
+  ShopByBudgetRow,
+} from '@/components/HomeSections';
 
 interface CategoryBubble {
   label: string;
@@ -169,11 +177,34 @@ export default function HomePage() {
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [deals, setDeals] = useState<Product[]>([]);
+  const [bestSellers, setBestSellers] = useState<Product[]>([]);
   const [latest, setLatest] = useState<Product[]>([]);
+  const [coupons, setCoupons] = useState<PublicCouponItem[]>([]);
+  const [reviewHighlights, setReviewHighlights] = useState<ReviewHighlightItem[]>([]);
   const [sellers, setSellers] = useState<SellerSummary[]>([]);
   const [sellerPreviews, setSellerPreviews] = useState<Record<string, Product[]>>({});
   const [loading, setLoading] = useState(true);
   const [secondsLeft, setSecondsLeft] = useState(2 * 3600 + 14 * 60 + 35);
+  const catScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollCatsLeft, setCanScrollCatsLeft] = useState(false);
+  const [canScrollCatsRight, setCanScrollCatsRight] = useState(false);
+
+  const updateCatScrollButtons = () => {
+    const el = catScrollRef.current;
+    if (!el) return;
+    setCanScrollCatsLeft(el.scrollLeft > 4);
+    setCanScrollCatsRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  };
+
+  const scrollCategories = (direction: 'left' | 'right') => {
+    const el = catScrollRef.current;
+    if (!el) return;
+    const distance = Math.max(280, Math.round(el.clientWidth * 0.75));
+    el.scrollBy({
+      left: direction === 'left' ? -distance : distance,
+      behavior: 'smooth',
+    });
+  };
 
   const defaultSlides: Banner[] = useMemo(
     () => [
@@ -231,17 +262,39 @@ export default function HomePage() {
   useEffect(() => {
     async function load() {
       try {
-        const [bannerRes, catRes, dealsRes, featRes, latestRes, sellerRes] = await Promise.all([
+        const [
+          bannerRes,
+          catRes,
+          dealsRes,
+          featRes,
+          bestRes,
+          latestRes,
+          sellerRes,
+          couponRes,
+          reviewsRes,
+        ] = await Promise.all([
           apiRequest<{ banners: Banner[] }>('/banners').catch(() => ({ banners: [] })),
           apiRequest<{ categories: Category[] }>('/categories'),
           apiRequest<{ products: Product[] }>('/products?category=todays-deals&limit=4'),
           apiRequest<{ products: Product[] }>('/products?featured=true&limit=4'),
+          apiRequest<{ products: Product[] }>('/products?category=best-sellers&limit=8').catch(
+            () => ({ products: [] })
+          ),
           apiRequest<{ products: Product[] }>('/products?limit=8'),
           apiRequest<{ sellers: SellerSummary[] }>('/sellers'),
+          apiRequest<{ coupons: PublicCouponItem[] }>('/coupons/public').catch(() => ({
+            coupons: [],
+          })),
+          apiRequest<{ reviews: ReviewHighlightItem[] }>('/products/reviews/highlights').catch(
+            () => ({ reviews: [] })
+          ),
         ]);
 
         setBanners(bannerRes.banners);
         setCategories(catRes.categories);
+        setBestSellers(bestRes.products);
+        setCoupons(couponRes.coupons);
+        setReviewHighlights(reviewsRes.reviews);
         setDeals(
           dealsRes.products.length >= 2
             ? dealsRes.products
@@ -284,7 +337,7 @@ export default function HomePage() {
     if (categories.length === 0) return [];
     const slugMap = new Map(DEFAULT_CATEGORY_BUBBLES.map((b) => [b.slug, b]));
     const fallbackPalette = ['bg-sky-50', 'bg-amber-50', 'bg-teal-50', 'bg-rose-50'];
-    return categories.slice(0, 8).map((cat, idx) => {
+    return categories.map((cat, idx) => {
       const preset = slugMap.get(cat.slug);
       const rawImg = cat.imageUrl?.trim() ?? '';
       const hasRealImage = rawImg.length > 0 && !rawImg.toLowerCase().endsWith('.svg');
@@ -296,6 +349,13 @@ export default function HomePage() {
       };
     });
   }, [categories]);
+
+  useEffect(() => {
+    updateCatScrollButtons();
+    const onResize = () => updateCatScrollButtons();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [categoryBubbles.length]);
 
   const brandName = settings.storeName || 'Veloce Marketplace';
 
@@ -538,111 +598,150 @@ export default function HomePage() {
 
       {/* 2. 4-Column Trust Strip */}
       <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-slate-100 bg-slate-50/70 px-4 py-4 sm:px-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
-                <ShieldCheck className="h-5 w-5" />
-              </span>
+        <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-4 sm:px-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-0 lg:divide-x lg:divide-slate-200/80">
+            <div className="flex items-center gap-3.5 lg:pr-6">
+              <ShieldCheck className="h-6 w-6 shrink-0 text-[#0f1c2e] stroke-[1.5]" />
               <div>
-                <p className="text-xs font-bold text-slate-900">Buyer Protection</p>
-                <p className="text-[11px] text-slate-500">Full refund on items not as described</p>
+                <p className="text-[13px] font-semibold text-slate-900">Buyer Protection</p>
+                <p className="text-xs text-slate-500">Full refund on items not as described</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-500">
-                <Truck className="h-5 w-5" />
-              </span>
+            <div className="flex items-center gap-3.5 lg:px-6">
+              <Truck className="h-6 w-6 shrink-0 text-[#0f1c2e] stroke-[1.5]" />
               <div>
-                <p className="text-xs font-bold text-slate-900">Fast &amp; Tracked Shipping</p>
-                <p className="text-[11px] text-slate-500">Real-time tracking from all vendors</p>
+                <p className="text-[13px] font-semibold text-slate-900">Fast &amp; Tracked Shipping</p>
+                <p className="text-xs text-slate-500">Real-time tracking from all vendors</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-500">
-                <MapPin className="h-5 w-5" />
-              </span>
+            <div className="flex items-center gap-3.5 lg:px-6">
+              <Store className="h-6 w-6 shrink-0 text-[#0f1c2e] stroke-[1.5]" />
               <div>
-                <p className="text-xs font-bold text-slate-900">Support Local &amp; Independent</p>
-                <p className="text-[11px] text-slate-500">Verified independent seller stores</p>
+                <p className="text-[13px] font-semibold text-slate-900">Independent Sellers</p>
+                <p className="text-xs text-slate-500">Verified local and artisan stores</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                <Lock className="h-5 w-5" />
-              </span>
+            <div className="flex items-center gap-3.5 lg:pl-6">
+              <Lock className="h-6 w-6 shrink-0 text-[#0f1c2e] stroke-[1.5]" />
               <div>
-                <p className="text-xs font-bold text-slate-900">Secure Marketplace Checkout</p>
-                <p className="text-[11px] text-slate-500">Encrypted 256-bit safe payments</p>
+                <p className="text-[13px] font-semibold text-slate-900">Secure Checkout</p>
+                <p className="text-xs text-slate-500">Encrypted 256-bit safe payments</p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Shop by Category (Circular Category Images) */}
+      {/* 3. Shop by Category (Horizontal Scroll on Mobile & Desktop with Arrows) */}
       <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8 space-y-5">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Shop by Category</h2>
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Shop by Category</h2>
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => scrollCategories('left')}
+                disabled={!canScrollCatsLeft}
+                aria-label="Scroll categories left"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-35 disabled:cursor-not-allowed transition"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollCategories('right')}
+                disabled={!canScrollCatsRight}
+                aria-label="Scroll categories right"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-35 disabled:cursor-not-allowed transition"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+            <Link
+              href="/categories"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 hover:underline whitespace-nowrap"
+            >
+              View All <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-          <Link
-            href="/categories"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 hover:underline whitespace-nowrap"
-          >
-            View All <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
         </div>
 
-        <div className="flex overflow-x-auto no-scrollbar gap-4 pb-2 lg:grid lg:grid-cols-8 lg:gap-4 lg:overflow-visible">
-          {categoryBubbles.length > 0
-            ? categoryBubbles.map((cat) => (
-              <Link
-                key={cat.slug}
-                href={`/shop?category=${cat.slug}`}
-                className="group flex flex-col items-center gap-2.5 text-center shrink-0 w-20 sm:w-24 lg:w-auto"
-              >
-                <div
-                  className={`flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full ${cat.bg} border border-slate-100 shadow-sm overflow-hidden group-hover:scale-105 group-hover:shadow-md transition-all duration-200`}
-                >
-                  <img
-                    src={cat.imageSrc}
-                    alt={cat.label}
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = '/images/placeholder.png';
-                    }}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <span className="text-[11px] sm:text-xs font-medium text-slate-700 group-hover:text-orange-600 line-clamp-2 leading-snug">
-                  {cat.label}
-                </span>
-              </Link>
-            ))
-            : DEFAULT_CATEGORY_BUBBLES.map((cat) => (
-              <Link
-                key={cat.slug}
-                href={`/shop?category=${cat.slug}`}
-                className="group flex flex-col items-center gap-2.5 text-center shrink-0 w-20 sm:w-24 lg:w-auto"
-              >
-                <div
-                  className={`flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full ${cat.bg} border border-slate-100 shadow-sm overflow-hidden group-hover:scale-105 group-hover:shadow-md transition-all duration-200`}
-                >
-                  <img
+        <div className="relative group/cats">
+          {canScrollCatsLeft && (
+            <button
+              type="button"
+              onClick={() => scrollCategories('left')}
+              aria-label="Previous categories"
+              className="hidden lg:flex absolute -left-3 top-11 z-10 h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-md hover:bg-white hover:scale-105 opacity-0 group-hover/cats:opacity-100 transition"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+          )}
+          {canScrollCatsRight && (
+            <button
+              type="button"
+              onClick={() => scrollCategories('right')}
+              aria-label="Next categories"
+              className="hidden lg:flex absolute -right-3 top-11 z-10 h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-md hover:bg-white hover:scale-105 opacity-0 group-hover/cats:opacity-100 transition"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          )}
+
+          <div
+            ref={catScrollRef}
+            onScroll={updateCatScrollButtons}
+            className="flex overflow-x-auto scroll-smooth no-scrollbar gap-4 sm:gap-6 lg:gap-7 pb-2"
+          >
+            {categoryBubbles.length > 0
+              ? categoryBubbles.map((cat) => (
+                  <Link
+                    key={cat.slug}
+                    href={`/shop?category=${cat.slug}`}
+                    className="group flex flex-col items-center gap-2.5 text-center shrink-0 w-20 sm:w-24 lg:w-28"
+                  >
+                    <div
+                      className={`flex h-20 w-20 sm:h-24 sm:w-24 lg:h-28 lg:w-28 items-center justify-center rounded-full ${cat.bg} border border-slate-100 shadow-sm overflow-hidden group-hover:scale-[1.04] group-hover:shadow-md transition-all duration-200`}
+                    >
+                      <img
+                        src={cat.imageSrc}
+                        alt={cat.label}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = '/images/placeholder.png';
+                        }}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <span className="text-[11px] sm:text-xs font-medium text-slate-700 group-hover:text-orange-600 line-clamp-2 leading-snug">
+                      {cat.label}
+                    </span>
+                  </Link>
+                ))
+              : DEFAULT_CATEGORY_BUBBLES.map((cat) => (
+                  <Link
+                    key={cat.slug}
+                    href={`/shop?category=${cat.slug}`}
+                    className="group flex flex-col items-center gap-2.5 text-center shrink-0 w-20 sm:w-24 lg:w-28"
+                  >
+                    <div
+                      className={`flex h-20 w-20 sm:h-24 sm:w-24 lg:h-28 lg:w-28 items-center justify-center rounded-full ${cat.bg} border border-slate-100 shadow-sm overflow-hidden group-hover:scale-[1.04] group-hover:shadow-md transition-all duration-200`}
+                    >
+                      <img
                     src="/images/placeholder.png"
                     alt={cat.label}
                     className="h-full w-full object-cover"
                   />
                 </div>
-                <span className="text-[11px] sm:text-xs font-medium text-slate-700 group-hover:text-orange-600 line-clamp-2 leading-snug">
-                  {cat.label}
-                </span>
-              </Link>
-            ))}
+                    <span className="text-[11px] sm:text-xs font-medium text-slate-700 group-hover:text-orange-600 line-clamp-2 leading-snug">
+                      {cat.label}
+                    </span>
+                  </Link>
+                ))}
+          </div>
         </div>
       </section>
 
@@ -685,14 +784,21 @@ export default function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
-            Import{' '}
-            <code className="font-mono text-slate-900">database/seed_categories_products.sql</code>{' '}
-            into <code className="font-mono text-slate-900">marketplace_db</code> to display deals
-            and categories.
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
+            No active flash deals right now.{' '}
+            <Link href="/shop" className="font-semibold text-orange-600 hover:underline">
+              Browse all products
+            </Link>
+            .
           </div>
         )}
       </section>
+
+      {/* 4b. Active Marketplace Offers (Real DB Coupons) */}
+      <PromoCodesStrip coupons={coupons} currencySymbol={settings.currencySymbol} />
+
+      {/* 4c. Best Sellers Horizontal Carousel */}
+      <BestSellersRow products={bestSellers} />
 
       {/* 5. Meet Our Featured Sellers */}
       {sellers.length > 0 && (
@@ -778,9 +884,12 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* 6. Trending Marketplace Picks */}
+      {/* 5b. Shop by Budget */}
+      <ShopByBudgetRow currencySymbol={settings.currencySymbol} />
+
+      {/* 6. Fresh Arrivals */}
       {latest.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 pt-12 pb-14 sm:px-6 lg:px-8 space-y-5">
+        <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8 space-y-5">
           <div className="flex items-end justify-between gap-4">
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Fresh Arrivals</h2>
             <Link
@@ -798,6 +907,9 @@ export default function HomePage() {
           </div>
         </section>
       )}
+
+      {/* 6b. Verified Shopper Reviews */}
+      <CustomerReviewsStrip reviews={reviewHighlights} />
 
       {/* 7. Bottom Seller Recruitment CTA Banner */}
       <section className="border-t border-orange-200/60 bg-gradient-to-r from-[#fde7cb] via-[#fef1de] to-[#fde7cb]">

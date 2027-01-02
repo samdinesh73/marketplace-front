@@ -19,6 +19,16 @@ export interface SellerSummary {
   commissionRate?: number;
   status?: SellerStatus;
   isVerified: boolean;
+  accountHolderName?: string | null;
+  bankName?: string | null;
+  bankAccountNumber?: string | null;
+  bankIfscCode?: string | null;
+  upiId?: string | null;
+  gstNumber?: string | null;
+  panNumber?: string | null;
+  kycDocumentUrl?: string | null;
+  kycStatus?: string;
+  kycNotes?: string | null;
   productCount?: number;
   avgRating?: number;
   reviewCount?: number;
@@ -37,6 +47,8 @@ export interface User {
   postalCode?: string | null;
   country?: string | null;
   isActive?: boolean;
+  emailVerified?: boolean;
+  emailVerifiedAt?: string | null;
   createdAt?: string;
   seller?: SellerSummary | null;
 }
@@ -155,6 +167,12 @@ export interface OrderItem {
   commissionRate?: number;
   commissionAmount?: number;
   sellerEarning?: number;
+  courierName?: string | null;
+  trackingNumber?: string | null;
+  trackingUrl?: string | null;
+  estimatedDelivery?: string | null;
+  shippedAt?: string | null;
+  deliveredAt?: string | null;
   seller?: { id: number; storeName: string; storeSlug: string } | null;
 }
 

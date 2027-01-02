@@ -39,6 +39,10 @@ interface TrackedOrder {
     productImage: string;
     quantity: number;
     lineTotal: number;
+    courierName?: string | null;
+    trackingNumber?: string | null;
+    trackingUrl?: string | null;
+    estimatedDelivery?: string | null;
   }[];
 }
 
@@ -356,6 +360,27 @@ function TrackOrderContent() {
                           {item.variantName ? `${item.variantName} • ` : ''}
                           Qty: <strong className="text-ink-900">{item.quantity}</strong>
                         </p>
+                        {(item.courierName || item.trackingNumber || item.estimatedDelivery) && (
+                          <div className="mt-1.5 text-[11px] text-sky-900 space-y-0.5">
+                            <p>
+                              {item.courierName ? `${item.courierName}` : 'Courier'}
+                              {item.trackingNumber ? ` • Tracking #${item.trackingNumber}` : ''}
+                              {item.estimatedDelivery
+                                ? ` • ETA ${formatDate(item.estimatedDelivery)}`
+                                : ''}
+                            </p>
+                            {item.trackingUrl && (
+                              <a
+                                href={item.trackingUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="font-semibold text-brand-700 hover:underline"
+                              >
+                                Track package →
+                              </a>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                     <span className="text-sm font-bold text-ink-900 shrink-0">
