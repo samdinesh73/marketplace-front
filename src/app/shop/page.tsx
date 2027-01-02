@@ -73,6 +73,17 @@ function ShopContent() {
     };
   }, [mobileFiltersOpen]);
 
+  const minNum = minPrice !== '' ? Number(minPrice) : undefined;
+  const maxNum = maxPrice !== '' ? Number(maxPrice) : undefined;
+  const priceError =
+    minNum !== undefined && (Number.isNaN(minNum) || minNum < 0)
+      ? 'Min price cannot be negative.'
+      : maxNum !== undefined && (Number.isNaN(maxNum) || maxNum < 0)
+        ? 'Max price cannot be negative.'
+        : minNum !== undefined && maxNum !== undefined && minNum > maxNum
+          ? 'Min price cannot be greater than max price.'
+          : '';
+
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
@@ -82,8 +93,10 @@ function ShopContent() {
       if (sort) qs.set('sort', sort);
       if (featured) qs.set('featured', 'true');
       if (inStock) qs.set('inStock', 'true');
-      if (minPrice) qs.set('minPrice', minPrice);
-      if (maxPrice) qs.set('maxPrice', maxPrice);
+      if (!priceError) {
+        if (minPrice) qs.set('minPrice', minPrice);
+        if (maxPrice) qs.set('maxPrice', maxPrice);
+      }
       qs.set('page', String(page));
       qs.set('limit', '12');
 
@@ -100,7 +113,7 @@ function ShopContent() {
     } finally {
       setLoading(false);
     }
-  }, [search, category, sort, featured, inStock, minPrice, maxPrice, page]);
+  }, [search, category, sort, featured, inStock, minPrice, maxPrice, priceError, page]);
 
   useEffect(() => {
     fetchProducts();
@@ -249,10 +262,16 @@ function ShopContent() {
                 placeholder="Min"
                 value={minPrice}
                 onChange={(e) => {
-                  setMinPrice(e.target.value);
-                  setPage(1);
+                  const val = e.target.value;
+                  if (val === '' || Number(val) >= 0) {
+                    setMinPrice(val);
+                    setPage(1);
+                  }
                 }}
-                className="input-field py-1.5 text-xs"
+                aria-invalid={Boolean(priceError)}
+                className={`input-field py-1.5 text-xs ${
+                  priceError ? '!border-rose-400 focus:!border-rose-500' : ''
+                }`}
               />
               <span className="text-ink-300">–</span>
               <input
@@ -261,12 +280,37 @@ function ShopContent() {
                 placeholder="Max"
                 value={maxPrice}
                 onChange={(e) => {
-                  setMaxPrice(e.target.value);
-                  setPage(1);
+                  const val = e.target.value;
+                  if (val === '' || Number(val) >= 0) {
+                    setMaxPrice(val);
+                    setPage(1);
+                  }
                 }}
-                className="input-field py-1.5 text-xs"
+                aria-invalid={Boolean(priceError)}
+                className={`input-field py-1.5 text-xs ${
+                  priceError ? '!border-rose-400 focus:!border-rose-500' : ''
+                }`}
               />
             </div>
+
+            {priceError && (
+              <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-rose-600">
+                <span>{priceError}</span>
+                {minNum !== undefined && maxNum !== undefined && minNum > maxNum && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMinPrice(maxPrice);
+                      setMaxPrice(minPrice);
+                      setPage(1);
+                    }}
+                    className="font-semibold underline hover:text-rose-700 shrink-0"
+                  >
+                    Swap
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
