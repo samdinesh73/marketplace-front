@@ -1,6 +1,8 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 import { apiRequest, getStoredToken, setStoredToken } from '@/lib/api';
 import {
   buildClientVariantKey,
@@ -109,12 +111,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<StoreSetting>(defaultSettings);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
+  const dismissToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
   const notify = useCallback((text: string, type: 'success' | 'error' = 'success') => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
-    setToasts((prev) => [...prev, { id, text, type }]);
+    setToasts((prev) => [...prev.slice(-3), { id, text, type }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3400);
+    }, 3800);
   }, []);
 
   const readGuestCart = (): CartItem[] => {
@@ -547,19 +553,69 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none">
-        {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            className={`pointer-events-auto px-4 py-3 text-sm font-medium shadow-lg border backdrop-blur-sm transition-all ${
-              toast.type === 'error'
-                ? 'bg-rose-950/95 text-rose-50 border-rose-800'
-                : 'bg-brand-600/95 text-white border-brand-700'
-            }`}
-          >
-            {toast.text}
-          </div>
-        ))}
+      <div
+        aria-live="polite"
+        aria-atomic="false"
+        className="fixed bottom-24 left-4 right-4 sm:bottom-6 sm:left-auto sm:right-6 sm:w-[360px] z-[100] flex flex-col gap-2.5 pointer-events-none"
+      >
+        <AnimatePresence initial={false}>
+          {toasts.map((toast) => {
+            const isError = toast.type === 'error';
+            return (
+              <motion.div
+                key={toast.id}
+                layout
+                initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, x: 24, scale: 0.96 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                role={isError ? 'alert' : 'status'}
+                className={`pointer-events-auto relative overflow-hidden rounded-xl border bg-white/95 backdrop-blur-md shadow-[0_12px_32px_rgba(15,23,42,0.12)] ${
+                  isError ? 'border-rose-200' : 'border-slate-200'
+                }`}
+              >
+                <div className="flex items-start gap-3 px-4 py-3.5">
+                  <span
+                    className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                      isError
+                        ? 'bg-rose-50 text-rose-600'
+                        : 'bg-emerald-50 text-emerald-600'
+                    }`}
+                  >
+                    {isError ? (
+                      <AlertCircle className="h-4 w-4 stroke-[2]" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4 stroke-[2]" />
+                    )}
+                  </span>
+
+                  <p className="flex-1 min-w-0 pt-0.5 text-[13px] font-medium leading-snug text-slate-900">
+                    {toast.text}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => dismissToast(toast.id)}
+                    aria-label="Dismiss notification"
+                    className="-mr-1 -mt-0.5 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {/* Shrinking auto-dismiss indicator */}
+                <motion.div
+                  initial={{ scaleX: 1 }}
+                  animate={{ scaleX: 0 }}
+                  transition={{ duration: 3.8, ease: 'linear' }}
+                  className={`h-[2px] w-full origin-left ${
+                    isError ? 'bg-rose-500' : 'bg-emerald-500'
+                  }`}
+                />
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
       </div>
     </StoreContext.Provider>
   );

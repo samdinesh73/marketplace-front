@@ -2,7 +2,24 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ChevronRight, Copy, User as UserIcon, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  Bell,
+  ChevronRight,
+  Copy,
+  Gift,
+  Headphones,
+  Heart,
+  KeyRound,
+  LogOut,
+  MapPin,
+  Package,
+  Pencil,
+  ShieldCheck,
+  Store,
+  User as UserIcon,
+  X,
+} from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { apiRequest } from '@/lib/api';
 
@@ -213,252 +230,327 @@ export default function AccountPage() {
     : '';
 
   return (
-    <div className="mx-auto max-w-2xl bg-white min-h-screen border-x border-ink-100/70">
-      {/* Top Page Title */}
-      <div className="px-4 py-3.5 border-b border-ink-100 bg-white">
-        <h1 className="text-base font-medium text-ink-900">My Account</h1>
-      </div>
-
-      {/* Top Profile / Sign In Strip */}
-      <div className="bg-[#f1f3f5] px-5 py-7 flex items-center gap-5">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#0f1113] text-white">
-          {authLoading ? (
-            <UserIcon className="h-8 w-8 stroke-[1.5]" />
-          ) : user ? (
-            <span className="text-xl font-semibold tracking-wider">{initials}</span>
-          ) : (
-            <UserIcon className="h-8 w-8 stroke-[1.5]" />
+    <div className="min-h-screen bg-[#f7f7f8] pb-16">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+        <div className="flex items-end justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+              Account
+            </h1>
+            <p className="text-sm text-slate-500 mt-0.5">
+              {user
+                ? 'Manage your profile, orders, and preferences.'
+                : 'Sign in to track orders, save favorites, and check out faster.'}
+            </p>
+          </div>
+          {user?.role === 'SELLER' && (
+            <Link
+              href="/seller"
+              className="hidden sm:inline-flex items-center gap-2 rounded-lg bg-[#0f1c2e] px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 transition"
+            >
+              <Store className="h-3.5 w-3.5" />
+              Seller dashboard
+            </Link>
+          )}
+          {user?.role === 'ADMIN' && (
+            <Link
+              href="/admin"
+              className="hidden sm:inline-flex items-center gap-2 rounded-lg bg-[#0f1c2e] px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 transition"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Admin console
+            </Link>
           )}
         </div>
 
-        {user ? (
-          <div className="flex-1 min-w-0 space-y-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-base font-semibold text-ink-900 truncate">{user.name}</p>
-                {user.role === 'ADMIN' && (
-                  <span className="bg-brand-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
-                    Admin
-                  </span>
-                )}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Column: Profile Card */}
+          <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
+              <div className="flex items-center gap-4">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#0f1c2e] text-white">
+                  {authLoading ? (
+                    <UserIcon className="h-6 w-6 stroke-[1.5]" />
+                  ) : user ? (
+                    <span className="text-base font-semibold tracking-wide">{initials}</span>
+                  ) : (
+                    <UserIcon className="h-6 w-6 stroke-[1.5]" />
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  {user ? (
+                    <>
+                      <p className="text-base font-semibold text-slate-900 truncate">{user.name}</p>
+                      <p className="text-xs text-slate-500 truncate">{user.email}</p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                        {user.emailVerified === false ? (
+                          <>
+                            <span className="inline-flex items-center gap-1.5 text-amber-700 font-medium">
+                              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                              Unverified
+                            </span>
+                            <span className="text-slate-300">·</span>
+                            <button
+                              type="button"
+                              onClick={handleResendVerification}
+                              disabled={resendingVerify}
+                              className="font-medium text-orange-600 hover:underline disabled:opacity-50"
+                            >
+                              {resendingVerify ? 'Sending...' : 'Verify email'}
+                            </button>
+                          </>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                            Verified
+                          </span>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm font-semibold text-slate-900">Guest shopper</p>
+                      <p className="text-xs text-slate-500">Sign in to access your account</p>
+                    </>
+                  )}
+                </div>
               </div>
-              <p className="text-xs text-ink-500 truncate">{user.email}</p>
-              {user.emailVerified === false && (
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-800">
-                    Unverified
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleResendVerification}
-                    disabled={resendingVerify}
-                    className="text-[11px] font-semibold text-brand-600 hover:underline disabled:opacity-50"
+
+              {user ? (
+                <>
+                  {(user.address || user.city || user.phone) && (
+                    <div className="border-t border-slate-100 pt-4 flex items-start gap-2.5 text-xs text-slate-600">
+                      <MapPin className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
+                      <div className="space-y-0.5 min-w-0">
+                        {user.address && <p className="text-slate-800">{user.address}</p>}
+                        {(user.city || user.state || user.postalCode) && (
+                          <p>
+                            {[user.city, user.state, user.postalCode].filter(Boolean).join(', ')}
+                          </p>
+                        )}
+                        {user.phone && <p className="text-slate-500">{user.phone}</p>}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setEditModalOpen(true)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0f1c2e] px-3 py-2 text-xs font-medium text-white hover:bg-slate-800 transition"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Edit profile
+                    </button>
+                    <button
+                      type="button"
+                      onClick={logout}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Sign out
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="grid grid-cols-1 gap-2">
+                  <Link
+                    href="/login?redirect=/account"
+                    className="rounded-lg bg-[#0f1c2e] py-2.5 text-center text-sm font-medium text-white hover:bg-slate-800 transition"
                   >
-                    {resendingVerify ? 'Sending...' : 'Send verification link'}
-                  </button>
+                    Sign in
+                  </Link>
+                  <Link
+                    href="/register?redirect=/account"
+                    className="rounded-lg border border-slate-300 bg-white py-2.5 text-center text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
+                  >
+                    Create account
+                  </Link>
                 </div>
               )}
             </div>
-            <div className="flex flex-wrap gap-2">
+
+            {user?.role === 'SELLER' && (
+              <Link
+                href="/seller"
+                className="flex lg:flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 hover:border-slate-400 transition"
+              >
+                <div className="flex items-center gap-3">
+                  <Store className="h-4 w-4 text-slate-700 stroke-[1.6]" />
+                  <div>
+                    <p className="text-sm font-medium text-slate-900">Seller dashboard</p>
+                    <p className="text-xs text-slate-500">Products, orders &amp; payouts</p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </Link>
+            )}
+
+            {user?.role === 'ADMIN' && (
+              <Link
+                href="/admin"
+                className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 hover:border-slate-400 transition"
+              >
+                <div className="flex items-center gap-3">
+                  <ShieldCheck className="h-4 w-4 text-slate-700 stroke-[1.6]" />
+                  <div>
+                    <p className="text-sm font-medium text-slate-900">Admin console</p>
+                    <p className="text-xs text-slate-500">Sellers, orders &amp; settings</p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </Link>
+            )}
+          </aside>
+
+          {/* Right Column: Shortcuts, Offers, Support & Policies */}
+          <div className="lg:col-span-8 space-y-6">
+            {user && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <Link
+                  href="/orders"
+                  className="group rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-400 transition space-y-2.5"
+                >
+                  <Package className="h-5 w-5 text-[#0f1c2e] stroke-[1.5]" />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900 group-hover:text-orange-600 transition">
+                      Orders
+                    </p>
+                    <p className="text-xs text-slate-500">Track &amp; manage orders</p>
+                  </div>
+                </Link>
+
+                <Link
+                  href="/wishlist"
+                  className="group rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-400 transition space-y-2.5"
+                >
+                  <Heart className="h-5 w-5 text-[#0f1c2e] stroke-[1.5]" />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900 group-hover:text-orange-600 transition">
+                      Wishlist
+                    </p>
+                    <p className="text-xs text-slate-500">Your saved items</p>
+                  </div>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => setPasswordModalOpen(true)}
+                  className="group rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-slate-400 transition space-y-2.5"
+                >
+                  <KeyRound className="h-5 w-5 text-[#0f1c2e] stroke-[1.5]" />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900 group-hover:text-orange-600 transition">
+                      Password
+                    </p>
+                    <p className="text-xs text-slate-500">Update login security</p>
+                  </div>
+                </button>
+              </div>
+            )}
+
+            {/* Offers & Promo Card */}
+            <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-0.5">
+                <p className="text-sm font-semibold text-slate-900">
+                  Flat {settings.currencySymbol}25 off storewide
+                </p>
+                <p className="text-xs text-slate-500">
+                  On orders above {settings.currencySymbol}150
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setEditModalOpen(true)}
-                className="bg-[#16191c] px-4 py-2 text-xs font-medium text-white hover:bg-brand-600 transition"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText('SAVE25');
+                    notify('Code SAVE25 copied');
+                  } catch {
+                    notify('Use code SAVE25 at checkout');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 font-mono text-xs font-semibold text-slate-900 hover:border-slate-900 hover:bg-slate-900 hover:text-white transition"
               >
-                Edit Profile
-              </button>
-              <button
-                type="button"
-                onClick={logout}
-                className="border border-ink-300 bg-white px-4 py-2 text-xs font-medium text-ink-900 hover:bg-ink-100 transition"
-              >
-                Sign Out
+                <Copy className="h-3.5 w-3.5" />
+                SAVE25
               </button>
             </div>
-          </div>
-        ) : (
-          <Link
-            href="/login?redirect=/account"
-            className="flex-1 bg-[#16191c] py-3.5 text-center text-sm font-medium text-white rounded-sm hover:bg-brand-600 transition"
-          >
-            Sign in / Join
-          </Link>
-        )}
-      </div>
 
-      {/* Authenticated Account Shortcuts */}
-      {user && (
-        <div className="divide-y divide-ink-100 border-b border-ink-100">
-          <Link
-            href="/orders"
-            className="flex items-center justify-between px-4 py-4 hover:bg-brand-50 transition"
-          >
-            <div>
-              <p className="text-sm text-ink-900">My Orders</p>
-              <p className="text-xs text-ink-500">Track, view details, or cancel pending orders</p>
+            {/* Support & Preferences */}
+            <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <div className="px-5 py-3 border-b border-slate-100 bg-[#fafafb]">
+                <h2 className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                  Support &amp; rewards
+                </h2>
+              </div>
+              <div className="divide-y divide-slate-100">
+                <button
+                  type="button"
+                  onClick={() => openInfoPage('customer-care')}
+                  className="w-full flex items-center justify-between px-5 py-3.5 text-left hover:bg-slate-50 transition"
+                >
+                  <span className="inline-flex items-center gap-3 text-sm text-slate-900">
+                    <Headphones className="h-4 w-4 text-slate-400 stroke-[1.6]" />
+                    Customer care
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openInfoPage('invite')}
+                  className="w-full flex items-center justify-between px-5 py-3.5 text-left hover:bg-slate-50 transition"
+                >
+                  <span className="inline-flex items-center gap-3 text-left">
+                    <Gift className="h-4 w-4 text-slate-400 stroke-[1.6] shrink-0" />
+                    <span>
+                      <span className="block text-sm text-slate-900">Invite friends</span>
+                      <span className="block text-xs text-slate-500">
+                        Share WELCOME10 for 10% off orders over {settings.currencySymbol}50
+                      </span>
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-slate-400 shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openInfoPage('notifications')}
+                  className="w-full flex items-center justify-between px-5 py-3.5 text-left hover:bg-slate-50 transition"
+                >
+                  <span className="inline-flex items-center gap-3 text-sm text-slate-900">
+                    <Bell className="h-4 w-4 text-slate-400 stroke-[1.6]" />
+                    Notifications
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                </button>
+              </div>
             </div>
-            <ChevronRight className="h-4 w-4 text-ink-500" />
-          </Link>
 
-          <Link
-            href="/wishlist"
-            className="flex items-center justify-between px-4 py-4 hover:bg-brand-50 transition"
-          >
-            <span className="text-sm text-ink-900">Saved Wishlist</span>
-            <ChevronRight className="h-4 w-4 text-ink-500" />
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => setPasswordModalOpen(true)}
-            className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-brand-50 transition"
-          >
-            <span className="text-sm text-ink-900">Change Password</span>
-            <ChevronRight className="h-4 w-4 text-ink-500" />
-          </button>
-
-          {user.role === 'SELLER' && (
-            <Link
-              href="/seller"
-              className="flex items-center justify-between px-4 py-4 bg-orange-50/70 hover:bg-orange-50 transition"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="text-sm font-semibold text-orange-700">Seller Dashboard</span>
-                <span className="bg-orange-500 px-1.5 py-0.5 text-[10px] font-semibold text-white uppercase">
-                  Store
-                </span>
+            {/* Policy & Help Rows — Opens as Slide-In Page from Right */}
+            <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <div className="px-5 py-3 border-b border-slate-100 bg-[#fafafb]">
+                <h2 className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                  Help &amp; policies
+                </h2>
               </div>
-              <ChevronRight className="h-4 w-4 text-orange-600" />
-            </Link>
-          )}
-
-          {user.role === 'ADMIN' && (
-            <Link
-              href="/admin"
-              className="flex items-center justify-between px-4 py-4 bg-brand-50/60 hover:bg-brand-50 transition"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="text-sm font-semibold text-brand-600">Admin Control Panel</span>
-                <span className="bg-brand-600 px-1.5 py-0.5 text-[10px] font-semibold text-white uppercase">
-                  Console
-                </span>
+              <div className="divide-y divide-slate-100">
+                {policyRows.map((row) => (
+                  <button
+                    key={row.id}
+                    type="button"
+                    onClick={() => openInfoPage(row.id)}
+                    className="w-full flex items-center justify-between px-5 py-3.5 text-left hover:bg-slate-50 transition"
+                  >
+                    <span className="text-sm text-slate-800">{row.label}</span>
+                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                  </button>
+                ))}
               </div>
-              <ChevronRight className="h-4 w-4 text-brand-600" />
-            </Link>
-          )}
+            </div>
+          </div>
         </div>
-      )}
-
-      {/* Main Support & Program Rows */}
-      <div className="divide-y divide-ink-100 border-b border-ink-100">
-        <button
-          type="button"
-          onClick={() => openInfoPage('customer-care')}
-          className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-brand-50 transition"
-        >
-          <span className="text-sm text-ink-900">Customer Care</span>
-          <ChevronRight className="h-4 w-4 text-ink-500" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => openInfoPage('invite')}
-          className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-brand-50 transition"
-        >
-          <div>
-            <p className="text-sm text-ink-900">Invite Friends &amp; Earn</p>
-            <p className="text-xs text-ink-500 mt-0.5">
-              Share code WELCOME10 for 10% off orders over {settings.currencySymbol}50
-            </p>
-          </div>
-          <ChevronRight className="h-4 w-4 text-ink-500" />
-        </button>
-
-        <Link
-          href="/shop?featured=true"
-          className="flex items-center justify-between px-4 py-4 hover:bg-brand-50 transition"
-        >
-          <div className="flex items-center gap-2.5">
-            <span className="text-sm text-ink-900">
-              {settings.storeName.split(' ')[0].toUpperCase()} Rewards Edit
-            </span>
-            <span className="bg-rose-700 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
-              NEW
-            </span>
-          </div>
-          <ChevronRight className="h-4 w-4 text-ink-500" />
-        </Link>
-      </div>
-
-      {/* Editorial Feature Banner (like reference mid-banner) */}
-      <Link
-        href="/shop?featured=true"
-        className="block relative overflow-hidden bg-brand-600 text-white"
-      >
-        <div className="flex items-center justify-between px-6 py-8">
-          <div className="space-y-1">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">
-              CURATED COLLECTION
-            </p>
-            <p className="text-xl sm:text-2xl font-bold tracking-[0.2em] uppercase">
-              {settings.storeName}
-            </p>
-            <p className="text-xs text-brand-200">Explore featured hardware &amp; carry</p>
-          </div>
-          <img
-            src="/images/products/tote-bag.svg"
-            alt="Featured carry"
-            className="h-24 w-24 object-cover border border-white/20 bg-white"
-          />
-        </div>
-      </Link>
-
-      {/* Notifications Row */}
-      <div className="divide-y divide-ink-100 border-b border-ink-100">
-        <button
-          type="button"
-          onClick={() => openInfoPage('notifications')}
-          className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-brand-50 transition"
-        >
-          <span className="text-sm text-ink-900">Notifications</span>
-          <ChevronRight className="h-4 w-4 text-ink-500" />
-        </button>
-      </div>
-
-      {/* Promo Strip Banner (matching Reference Screenshot 2 top card) */}
-      <Link
-        href="/shop"
-        className="block bg-[#f5f3ee] border-b border-ink-100 px-6 py-6 hover:bg-[#efece4] transition"
-      >
-        <div className="flex items-center justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-lg font-bold text-ink-900 leading-tight">
-              Flat {settings.currencySymbol}25 Off Storewide
-            </p>
-            <p className="text-xs text-ink-500">
-              Use code <span className="font-mono font-semibold text-brand-600">SAVE25</span> on
-              orders above {settings.currencySymbol}150
-            </p>
-          </div>
-          <span className="bg-brand-600 px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-white shrink-0">
-            Shop Now
-          </span>
-        </div>
-      </Link>
-
-      {/* Policy & Help Rows — Opens as Slide-In Page from Right */}
-      <div className="divide-y divide-ink-100 border-b border-ink-100">
-        {policyRows.map((row) => (
-          <button
-            key={row.id}
-            type="button"
-            onClick={() => openInfoPage(row.id)}
-            className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-brand-50 transition"
-          >
-            <span className="text-sm text-ink-900">{row.label}</span>
-            <ChevronRight className="h-4 w-4 text-ink-500" />
-          </button>
-        ))}
       </div>
 
       {/* Version Stamp */}

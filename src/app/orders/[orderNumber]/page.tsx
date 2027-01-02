@@ -12,6 +12,7 @@ import {
   Mail,
   Package,
   Phone,
+  Store,
   Truck,
 } from 'lucide-react';
 import { apiRequest, resolveImageUrl } from '@/lib/api';
@@ -359,10 +360,10 @@ export default function OrderDetailPage() {
       <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left: Items */}
-          <section className="lg:col-span-8 rounded-lg border border-slate-200 bg-white overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-              <h2 className="text-sm font-semibold text-slate-900">Items</h2>
-              <span className="text-xs text-slate-500 tabular-nums">
+          <section className="lg:col-span-8 rounded-xl border border-slate-200 bg-white overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-[#fafafb] px-5 py-3.5">
+              <h2 className="text-sm font-semibold text-slate-900">Items in your order</h2>
+              <span className="text-xs font-medium text-slate-500 tabular-nums">
                 {totalUnits} {totalUnits === 1 ? 'item' : 'items'}
               </span>
             </div>
@@ -371,87 +372,132 @@ export default function OrderDetailPage() {
               {order.items.map((item) => {
                 const itemStatus = item.sellerStatus ? getStatusMeta(item.sellerStatus) : null;
                 return (
-                  <div
-                    key={item.id}
-                    className="p-5 flex items-start gap-4 sm:gap-5"
-                  >
-                    <Link
-                      href={`/products/${item.productId}`}
-                      className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-md border border-slate-100 bg-slate-50 overflow-hidden"
-                    >
-                      <img
-                        src={resolveImageUrl(item.productImage)}
-                        alt={item.productName}
-                        className="h-full w-full object-cover"
-                      />
-                    </Link>
+                  <div key={item.id} className="p-5 space-y-4">
+                    <div className="flex items-start gap-4 sm:gap-5">
+                      <Link
+                        href={`/products/${item.productId}`}
+                        className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-lg border border-slate-200/80 bg-slate-50 overflow-hidden p-1 hover:border-slate-300 transition"
+                      >
+                        <img
+                          src={resolveImageUrl(item.productImage)}
+                          alt={item.productName}
+                          className="h-full w-full rounded object-contain mix-blend-multiply"
+                        />
+                      </Link>
 
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex items-start justify-between gap-4">
-                        <Link
-                          href={`/products/${item.productId}`}
-                          className="text-sm sm:text-[15px] font-medium text-slate-900 hover:text-orange-600 transition line-clamp-2"
-                        >
-                          {item.productName}
-                        </Link>
-                        <p className="text-sm sm:text-[15px] font-semibold tabular-nums text-slate-900 shrink-0">
-                          {formatMoney(item.lineTotal, settings.currencySymbol)}
-                        </p>
-                      </div>
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="min-w-0 space-y-0.5">
+                            <Link
+                              href={`/products/${item.productId}`}
+                              className="block text-[15px] font-semibold text-slate-900 hover:text-orange-600 transition line-clamp-2 leading-snug"
+                            >
+                              {item.productName}
+                            </Link>
+                            {item.variantName && (
+                              <p className="text-xs text-slate-500">{item.variantName}</p>
+                            )}
+                          </div>
 
-                      {item.variantName && (
-                        <p className="text-xs text-slate-500">{item.variantName}</p>
-                      )}
+                          <div className="text-right shrink-0">
+                            <p className="text-[15px] font-semibold tabular-nums text-slate-900">
+                              {formatMoney(item.lineTotal, settings.currencySymbol)}
+                            </p>
+                            {item.quantity > 1 && (
+                              <p className="text-[11px] tabular-nums text-slate-400">
+                                {formatMoney(item.unitPrice, settings.currencySymbol)} each
+                              </p>
+                            )}
+                          </div>
+                        </div>
 
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
-                        <span className="tabular-nums">
-                          {formatMoney(item.unitPrice, settings.currencySymbol)} × {item.quantity}
-                        </span>
-                        {item.seller && (
-                          <>
-                            <span className="text-slate-300">·</span>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
+                          <span className="tabular-nums">
+                            Qty: <strong className="font-medium text-slate-900">{item.quantity}</strong>
+                          </span>
+
+                          {item.seller && (
                             <Link
                               href={`/stores/${item.seller.storeSlug}`}
-                              className="hover:text-slate-900 transition"
+                              className="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition"
                             >
-                              {item.seller.storeName}
+                              <Store className="h-3.5 w-3.5 text-slate-400" />
+                              <span>
+                                Sold by{' '}
+                                <strong className="font-medium text-slate-900">
+                                  {item.seller.storeName}
+                                </strong>
+                              </span>
                             </Link>
-                          </>
-                        )}
-                        {itemStatus && (
-                          <>
-                            <span className="text-slate-300">·</span>
-                            <span className={`inline-flex items-center gap-1.5 font-medium ${itemStatus.text}`}>
+                          )}
+
+                          {itemStatus && (
+                            <span
+                              className={`inline-flex items-center gap-1.5 font-medium ${itemStatus.text}`}
+                            >
                               <span className={`h-1.5 w-1.5 rounded-full ${itemStatus.dot}`} />
                               {itemStatus.label}
                             </span>
-                          </>
-                        )}
-                      </div>
-
-                      {(item.courierName || item.trackingNumber || item.estimatedDelivery) && (
-                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <Truck className="h-3.5 w-3.5 text-slate-500 shrink-0" />
-                            <span className="truncate">
-                              {item.courierName || 'Shipment'}
-                              {item.trackingNumber ? ` · ${item.trackingNumber}` : ''}
-                              {item.estimatedDelivery
-                                ? ` · Arrives ${formatDate(item.estimatedDelivery)}`
-                                : ''}
-                            </span>
-                          </div>
-                          {item.trackingUrl && (
-                            <a
-                              href={item.trackingUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 font-medium text-orange-600 hover:underline shrink-0"
-                            >
-                              Track <ExternalLink className="h-3 w-3" />
-                            </a>
                           )}
                         </div>
+                      </div>
+                    </div>
+
+                    {(item.courierName || item.trackingNumber || item.estimatedDelivery) && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Truck className="h-4 w-4 text-slate-500 shrink-0" />
+                          <span className="truncate">
+                            <strong className="font-medium text-slate-900">
+                              {item.courierName || 'Shipment'}
+                            </strong>
+                            {item.trackingNumber ? ` · Tracking #${item.trackingNumber}` : ''}
+                            {item.estimatedDelivery
+                              ? ` · Expected ${formatDate(item.estimatedDelivery)}`
+                              : ''}
+                          </span>
+                        </div>
+                        {item.trackingUrl && (
+                          <a
+                            href={item.trackingUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-medium text-orange-600 hover:underline shrink-0"
+                          >
+                            Track package <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-4 pt-3 border-t border-slate-100 text-xs">
+                      <Link
+                        href={`/products/${item.productId}`}
+                        className="font-medium text-slate-700 hover:text-orange-600 transition"
+                      >
+                        View product
+                      </Link>
+                      {item.seller && (
+                        <>
+                          <span className="text-slate-200">|</span>
+                          <Link
+                            href={`/stores/${item.seller.storeSlug}`}
+                            className="font-medium text-slate-500 hover:text-slate-900 transition"
+                          >
+                            Visit store
+                          </Link>
+                        </>
+                      )}
+                      {item.sellerStatus === 'DELIVERED' && (
+                        <>
+                          <span className="text-slate-200">|</span>
+                          <Link
+                            href={`/products/${item.productId}#reviews`}
+                            className="font-medium text-orange-600 hover:underline transition"
+                          >
+                            Write a review
+                          </Link>
+                        </>
                       )}
                     </div>
                   </div>
